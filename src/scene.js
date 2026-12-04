@@ -1,26 +1,30 @@
-// The 3D half of the open: the card as a paper slab on top of a deck of coloured slabs that comes apart.
-// Built to assets/scene.js with `npm run build`.
+// The 3D world: the card as a paper slab on top of a deck of coloured slabs. It is 3D from the first frame,
+// so nothing is ever swapped for the card. Built to assets/scene.js with `npm run build`.
 //
 // The look follows the video studio's flat-vector 3D rules for flat-faced solids: unlit fills, three tones per
-// body (top, lit side, shade side), no outline, a glow in the body's own hue. The values are ported, not the
-// code: the studio's components are React and Remotion, and this page is plain JS.
+// body (top, lit side, shade side), no outline, a glow in the body's own hue. Every top face carries the same
+// fine paper grain. The values are ported, not the code: the studio's components are React and Remotion.
 //
 // World units are CSS pixels and the camera is placed so the plane z = 0 maps 1:1 to the screen. That is what
-// lets the 3D card take over from the flat one without a jump.
+// lets a slab land exactly on a page element (see `flights` in render).
 
 import * as THREE from "three";
 
 const PAPER = "#f6eedd";
 const PAPER_EDGE = "#fffaf0";
 const PAPER_UNDER = "#c9bda4";
+const PAPER_GLOW = "#ffd9a0";
 const FOV = 28;
 const T_PAPER = 5;    // thickness of the paper slab, px
 const T_SLAB = 11;    // thickness of a coloured slab, px
+const T_LANDED = 2;   // a slab is almost flat when it lands on the page
 const TILT = -62 * Math.PI / 180;   // the deck leans back, so its normal points up the screen
 const SPIN = -34 * Math.PI / 180;   // and turns on its own normal, for the diamond view
+const GRAIN_PX = 256;               // the grain tile covers this many CSS pixels
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeOutBack = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);   // a small overshoot, then settle
 
@@ -47,42 +51,34 @@ const shadeFor = (base) => {
 
 const flat = (hex) => new THREE.MeshBasicMaterial({ color: hex });
 
-// The card's face as a texture: the paper, a fine grain, and the printed lines read from the page itself,
-// so the 3D card matches the flat one line for line.
+// The card's print, on a clear sheet: every [data-print] element of the page's card, drawn where the page
+// laid it out, at one texel per device pixel so it is as sharp as page text when the card faces the screen.
 function printCard(card, maxAniso) {
   const box = card.getBoundingClientRect();
-  const s = Math.min(3, Math.max(2, (devicePixelRatio || 1) * 1.5));
+  const s = clamp(devicePixelRatio || 1, 1, 3);
   const c = document.createElement("canvas");
   c.width = Math.round(box.width * s); c.height = Math.round(box.height * s);
   const g = c.getContext("2d");
-  g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
-
-  // grain: fine, and it never moves on its sheet
-  const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
-  let seed = 91055;
-  for (let i = 0; i < d.length; i += 4) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const n = ((seed >>> 16) & 255) / 255 - 0.5;
-    d[i] += n * 16; d[i + 1] += n * 15; d[i + 2] += n * 13;
-  }
-  g.putImageData(img, 0, 0);
-
-  g.scale(s, s);
+  g.scale(c.width / box.width, c.height / box.height);
   for (const el of card.querySelectorAll("[data-print]")) {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
     const x = r.left - box.left, y = r.top - box.top;
+    g.fillStyle = cs.getPropertyValue("--print").trim() || "#1c0d4a";
     if (el.dataset.print === "mark") {
-      g.fillStyle = cs.backgroundColor;
       g.beginPath(); g.roundRect(x, y, r.width, r.height, r.height / 2); g.fill();
       continue;
     }
     g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     if ("letterSpacing" in g) g.letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
-    g.fillStyle = cs.color;
     g.textBaseline = "alphabetic";
     const m = g.measureText(el.textContent);
     const asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
-    g.fillText(el.textContent, x, y + (r.height - (asc + desc)) / 2 + asc);
+    const base = y + (r.height - (asc + desc)) / 2 + asc;
+    g.fillText(el.textContent, x, base);
+    if (el.dataset.print === "link") {
+      const px = parseFloat(cs.fontSize);
+      g.fillRect(x, base + px * 0.16, m.width, Math.max(1, px / 13));
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -101,44 +97,56 @@ function glowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-export function createScene({ canvas, card, keys }) {
+export function createScene({ canvas, card, keys, grain }) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
-  const scene3 = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 20000);
-  const deck = new THREE.Group();
-  scene3.add(deck);
-  // The glows are drawn first, in their own pass, so they light the ground and never tint a slab's flat top.
-  const glowScene = new THREE.Scene();
-  const glowDeck = new THREE.Group();
-  glowScene.add(glowDeck);
   renderer.autoClear = false;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 20000);
+  // The glows are drawn first, in their own pass, so they light the ground and never tint a slab's flat top.
+  const solids = new THREE.Scene(), glows = new THREE.Scene();
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const glowGeo = new THREE.PlaneGeometry(1, 1);
+  const planeGeo = new THREE.PlaneGeometry(1, 1);
   const glowTex = glowTexture();
+  const grainMap = () => {
+    const t = new THREE.CanvasTexture(grain);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = maxAniso;
+    return t;
+  };
 
-  // The paper slab. Box faces are +x, -x, +y, -y, +z (the top), -z.
-  const paperFace = new THREE.MeshBasicMaterial({ color: "#ffffff" });
-  const paperSide = flat(PAPER_EDGE), paperLow = flat(mix(PAPER, PAPER_UNDER, 0.6));
-  const paper = new THREE.Mesh(boxGeo, [paperSide, paperSide, paperSide, paperLow, paperFace, flat(PAPER_UNDER)]);
-  deck.add(paper);
+  // A body is one slab: its box, the grain on its top face, and its glow. Box faces are +x, -x, +y, -y, +z (top), -z.
+  const makeBody = (top, lit, dark, under, glowColor, thick) => {
+    const map = grainMap();
+    const mesh = new THREE.Mesh(boxGeo, [flat(lit), flat(lit), flat(lit), flat(dark), new THREE.MeshBasicMaterial({ color: top, map }), flat(under)]);
+    const glow = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: glowColor, transparent: true, depthWrite: false, opacity: 0 }));
+    solids.add(mesh); glows.add(glow);
+    return { mesh, map, glow, thick };
+  };
 
-  // The coloured slabs, one per label.
-  const slabs = keys.map((key) => {
+  const paper = makeBody(PAPER, PAPER_EDGE, mix(PAPER, PAPER_UNDER, 0.6), PAPER_UNDER, PAPER_GLOW, T_PAPER);
+  // The print sits a hair above the paper's face, as its own clear sheet, so it can fade as the card lands.
+  const printMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const print = new THREE.Mesh(planeGeo, printMat);
+  print.position.z = 0.5;
+  paper.mesh.add(print);
+
+  const bodies = [paper, ...keys.map((key) => {
     const shade = shadeFor(key);
-    const lit = flat(mix(key, "#ffffff", 0.34)), dark = flat(mix(key, shade, 0.55));
-    const mesh = new THREE.Mesh(boxGeo, [lit, lit, lit, dark, flat(key), flat(mix(key, shade, 0.7))]);
-    const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: key, transparent: true, depthWrite: false, opacity: 0 }));
-    deck.add(mesh);
-    glowDeck.add(glow);
-    return { mesh, glow };
-  });
+    return makeBody(key, mix(key, "#ffffff", 0.34), mix(key, shade, 0.55), mix(key, shade, 0.7), key, T_SLAB);
+  })];
+  const n = keys.length;
 
   let W = 0, H = 0, cw = 0, ch = 0;     // viewport and card size, px
   const home = new THREE.Vector3();     // the card's centre in the world
   const away = new THREE.Vector3();     // where the deck's centre rests when open
-  let endScale = 1, gap = 0;
+  const mark = new THREE.Vector3();     // where the small deck waits once the page scrolls
+  let endScale = 1, gap = 0, markScale = 0.2, markGap = 0;
+  let footW = 1;
+
+  const world = (x, y, out) => out.set(x - W / 2, H / 2 - y, 0);   // a screen point, on the plane z = 0
 
   function resize() {
     W = innerWidth; H = innerHeight;
@@ -148,86 +156,118 @@ export function createScene({ canvas, card, keys }) {
     camera.position.set(0, 0, H / 2 / Math.tan(FOV * Math.PI / 360));
     camera.updateProjectionMatrix();
 
-    // Measure the card where it rests (its settle animation may still be running).
-    const lift = new DOMMatrixReadOnly(getComputedStyle(card).transform).m42 || 0;
     const r = card.getBoundingClientRect();
     cw = r.width; ch = r.height;
-    home.set(r.left + cw / 2 - W / 2, H / 2 - (r.top - lift + ch / 2), 0);
+    world(r.left + cw / 2, r.top + scrollY + ch / 2, home);
 
     // Open: fit the diamond footprint and the height of the stack to the screen, with room for the labels.
     const narrow = W < 640;
-    const footW = cw * Math.cos(SPIN) + ch * Math.abs(Math.sin(SPIN));
+    footW = cw * Math.cos(SPIN) + ch * Math.abs(Math.sin(SPIN));
     const footH = (cw * Math.abs(Math.sin(SPIN)) + ch * Math.cos(SPIN)) * Math.cos(TILT);
     endScale = Math.min(1, (W * (narrow ? 0.5 : 0.4)) / footW);
     const room = H * (narrow ? 0.6 : 0.68) - footH * endScale;
-    gap = Math.max(34, room / (keys.length * Math.abs(Math.sin(TILT)))) / endScale;
+    gap = Math.max(34, room / (n * Math.abs(Math.sin(TILT)))) / endScale;
     away.set(W * (narrow ? -0.19 : -0.09), narrow ? 6 : -6, 0);
 
-    paperFace.map?.dispose();
-    paperFace.map = printCard(card, renderer.capabilities.getMaxAnisotropy());
-    paperFace.needsUpdate = true;
-    paper.scale.set(cw, ch, T_PAPER);
-    for (const s of slabs) {
-      s.mesh.scale.set(cw, ch, T_SLAB);
-      s.glow.scale.set(cw * 1.9, ch * 2.4, 1);
-    }
+    printMat.map?.dispose();
+    printMat.map = printCard(card, maxAniso);
+    printMat.needsUpdate = true;
   }
 
-  const corner = new THREE.Vector3();
+  // Where the small deck waits while the page scrolls: a centre and a width, in screen pixels.
+  function setMarker({ cx, cy, w }) {
+    world(cx, cy, mark);
+    markScale = w / footW;
+    markGap = 13 / (markScale * Math.abs(Math.sin(TILT)));
+  }
+
+  const deckQ = new THREE.Quaternion(), flatQ = new THREE.Quaternion(), euler = new THREE.Euler();
+  const deckPos = new THREE.Vector3(), normal = new THREE.Vector3(), to = new THREE.Vector3(), corner = new THREE.Vector3();
   const CORNERS = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
   const toScreen = (v) => ({ x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H });
 
-  // Draw the open at p (0 to 1). `time` in seconds adds the small float once it rests open; pass 0 for a still.
-  function render(p, time) {
+  // Draw one frame.
+  //   p        0 to 1, the open: the card, then the deck taken apart
+  //   hero     0 to 1, how far the open deck has shrunk to its marker as the page scrolls
+  //   flights  per body (the paper first): { f, x, y, w, h }, f from 0 (in the deck) to 1 (landed on that screen rect)
+  //   tiltX/Y  radians, the card leaning toward the pointer
+  //   intro    0 to 1, the card arriving on load
+  //   time     seconds, for the small float; 0 for a still
+  function render({ p = 0, hero = 0, flights = [], tiltX = 0, tiltY = 0, intro = 1, time = 0 }) {
     const turn = easeInOut(span(p, 0.08, 0.6));
-    const rest = span(p, 0.9, 1);                    // how settled it is, for the idle float
+    const shrink = easeInOut(hero);
+    const rest = span(p, 0.9, 1) * (1 - shrink);     // how settled the open deck is, for the idle float
     const sway = time ? Math.sin(time * 0.5) * 0.05 * rest : 0;
+    const closed = 1 - turn;
 
-    deck.rotation.set(TILT * turn, 0, SPIN * turn + sway);
-    deck.position.lerpVectors(home, away, turn);
-    deck.scale.setScalar(1 + (endScale - 1) * turn);
+    euler.set(TILT * turn + tiltX * closed, tiltY * closed, SPIN * turn + sway);
+    deckQ.setFromEuler(euler);
+    deckPos.lerpVectors(home, away, turn).lerp(mark, shrink);
+    deckPos.y += (1 - intro) * 16;
+    const scale = lerp(1 + (endScale - 1) * turn, markScale, shrink);
+    const spread = lerp(gap, markGap, shrink);
+    normal.set(0, 0, 1).applyQuaternion(deckQ);
 
-    // At rest the slabs sit in one tight deck under the paper, whose top face is the plane z = 0.
+    // In the deck: at rest the slabs sit tight under the paper, whose top face is the plane z = 0.
     // Opening, each one leaves along the deck's normal, one after the other, and overshoots a little.
-    const mid = keys.length / 2;
-    const lift = (i) => {
-      const a = 0.22 + i * 0.045;
-      const e = easeOutBack(span(p, a, a + 0.36));
+    let under = 0;
+    bodies.forEach((b, i) => {
+      const a = 0.22 + i * 0.04;
+      const out = easeOutBack(span(p, a, a + 0.36));
       const bob = time ? Math.sin(time * 1.1 + i * 0.9) * 5 * rest : 0;
-      return (mid - i) * gap * e + bob;
-    };
-    paper.position.z = -T_PAPER / 2 + lift(0);
-    slabs.forEach((s, k) => {
-      const i = k + 1;
-      const z = -T_PAPER - (k + 0.5) * T_SLAB + lift(i);
-      s.mesh.position.z = z;
-      s.glow.position.z = z - T_SLAB / 2 - 2;
-      s.glow.material.opacity = 0.5 * span(p, 0.3 + k * 0.045, 0.62 + k * 0.045);
+      const z = -under - b.thick / 2 + (n / 2 - i) * spread * out + bob;
+      under += b.thick;
+
+      b.mesh.position.copy(deckPos).addScaledVector(normal, z * scale);
+      b.mesh.quaternion.copy(deckQ);
+      b.mesh.scale.set(cw * scale, ch * scale, b.thick * scale);
+      let grainW = cw, grainH = ch, glow = i === 0 ? 0.42 * intro * lerp(1, 0.5, turn) : 0.5 * span(p, 0.3 + i * 0.04, 0.62 + i * 0.04);
+      let gone = 0;
+
+      // In flight: from its place in the deck to a rectangle on the page, turning flat as it goes.
+      const fl = flights[i];
+      if (fl && fl.f > 0) {
+        const e = easeInOut(fl.f);
+        world(fl.x + fl.w / 2, fl.y + fl.h / 2, to);
+        to.z = -T_LANDED / 2 + Math.sin(Math.PI * e) * 90;       // it arcs toward the viewer on the way
+        b.mesh.position.lerp(to, e);
+        b.mesh.quaternion.slerp(flatQ, e);
+        b.mesh.scale.set(lerp(cw * scale, fl.w, e), lerp(ch * scale, fl.h, e), lerp(b.thick * scale, T_LANDED, e));
+        grainW = lerp(cw, fl.w, e); grainH = lerp(ch, fl.h, e);
+        glow *= 1 - e;
+        gone = e;
+      }
+      b.mesh.visible = !(fl && fl.f >= 1);
+      b.map.repeat.set(grainW / GRAIN_PX, grainH / GRAIN_PX);     // the grain keeps its size on the sheet
+      b.glow.visible = b.mesh.visible && glow > 0.003;
+      b.glow.position.copy(b.mesh.position).addScaledVector(normal, -(b.thick / 2 + 2) * scale);
+      b.glow.quaternion.copy(b.mesh.quaternion);
+      b.glow.scale.set(b.mesh.scale.x * 1.9, b.mesh.scale.y * 2.4, 1);
+      b.glow.material.opacity = glow;
+      if (i === 0) { printMat.opacity = 1 - span(gone, 0.05, 0.5); print.visible = printMat.opacity > 0; }
     });
 
-    glowDeck.position.copy(deck.position);
-    glowDeck.rotation.copy(deck.rotation);
-    glowDeck.scale.copy(deck.scale);
     renderer.clear();
-    renderer.render(glowScene, camera);
+    renderer.render(glows, camera);
     renderer.clearDepth();
-    renderer.render(scene3, camera);
+    renderer.render(solids, camera);
 
     // Where each label's stem starts: the right-most corner of its slab's top face, on screen.
-    const anchors = slabs.map((s) => {
+    const anchors = bodies.slice(1).map((b) => {
       let best = { x: -1e9, y: 0 };
       for (const [x, y] of CORNERS) {
         corner.set(x, y, 0.5);
-        s.mesh.localToWorld(corner).project(camera);
+        b.mesh.localToWorld(corner).project(camera);
         const at = toScreen(corner);
         if (at.x > best.x) best = at;
       }
       return best;
     });
-    corner.copy(deck.position).project(camera);
+    corner.copy(deckPos).project(camera);
     return { anchors, hero: toScreen(corner) };
   }
 
   resize();
-  return { render, resize };
+  setMarker({ cx: W - 60, cy: H - 80, w: 64 });
+  return { render, resize, setMarker };
 }

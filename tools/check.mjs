@@ -26,7 +26,7 @@ for (const size of sizes) {
     await pg.goto(`${URL}?p=${p}`);
     await pg.waitForFunction(() => window.__lab, null, { timeout: 15000 });
     if (!(await pg.evaluate(() => window.__lab.ready))) problems.push(`${size.name}: the 3D scene did not start`);
-    await pg.waitForTimeout(900); // the card's settle
+    await pg.waitForTimeout(700); // the canvas fades in
     await pg.screenshot({ path: `shots/${size.name}-p${p}.png` });
     await pg.context().close();
   }
@@ -35,7 +35,7 @@ for (const size of sizes) {
   await pg.goto(URL);
   await pg.waitForFunction(() => window.__lab);
   await pg.mouse.move(200, 200); await pg.mouse.wheel(0, 200);
-  await pg.waitForTimeout(300);
+  await pg.waitForTimeout(500);
   if (!(await pg.locator(".bar__links a").first().isVisible())) problems.push(`${size.name}: reduced motion did not open`);
   await pg.screenshot({ path: `shots/${size.name}-reduced.png` });
   await pg.context().close();

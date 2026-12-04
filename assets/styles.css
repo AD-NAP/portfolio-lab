@@ -13,27 +13,38 @@
   --ink: #1c0d4a;
   --ink-soft: #4a3a78;
   --mark: #fb4200;
-  /* Where the hero is, so the ground is lightest behind it (main.js moves these) */
-  --hero-x: 50%;
+  --rule: rgb(28 13 74 / .16);
+  --grain: none;  /* the paper grain tile, made by main.js and shared with the 3D slabs */
+  /* Written by main.js */
+  --hero-x: 50%;  /* where the deck is, so the ground is lightest behind it */
   --hero-y: 48%;
-  /* 0 to 1 parts of the open, written by main.js */
-  --foot: 1;      /* the card's links and the hint */
+  --foot: 1;      /* the hint under the card */
   --bar: 0;       /* the bar */
+  --labels: 1;    /* the labels, which leave as the page scrolls */
   --drift: 0;     /* the stars' small parallax */
+  --scene: 1;     /* the 3D canvas */
   font-family: Archivo, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  scroll-behavior: smooth;
 }
 
 * { box-sizing: border-box; }
 
-html, body { height: 100%; margin: 0; }
+/* The scrollbar is always there, so nothing shifts when the card opens. While the card is closed the page
+   simply has nothing below it to scroll to. */
+html { overflow-y: scroll; }
+.is-locked .sheets, .is-locked .foot { display: none; }
 
 body {
-  overflow: hidden;
+  margin: 0;
   color: var(--world-text);
-  background:
-    radial-gradient(120vmax 90vmax at var(--hero-x) var(--hero-y), var(--ground-center), var(--ground-edge) 70%)
-    var(--ground-edge);
+  background: var(--ground-edge);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+/* The ground: a gradient that stays put while the page scrolls. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(120vmax 90vmax at var(--hero-x) var(--hero-y), var(--ground-center), var(--ground-edge) 70%);
 }
 
 .sr-only {
@@ -41,8 +52,9 @@ body {
   clip-path: inset(50%); white-space: nowrap;
 }
 
-a { color: inherit; }
+a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid #67f3fe; outline-offset: 3px; border-radius: 4px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
 
 /* ---------- the world ---------- */
 
@@ -50,46 +62,44 @@ a { color: inherit; }
   position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none;
 }
-.stars { transform: translateY(calc(var(--drift) * -24px)); }
-.scene { visibility: hidden; }
-.is-moving .scene { visibility: visible; }
+.stars { z-index: 0; height: calc(100% + 60px); transform: translateY(calc(var(--drift) * -24px)); }
+/* The canvas lies over the sheets, so a layer can fly across them, and under the card's own links. */
+.scene { z-index: 2; opacity: 0; transition: opacity .45s; }
+.has-3d .scene { opacity: var(--scene); }
 
-/* A glow in the card's own hue, behind it. It fades as the layers bring their own. */
-.card-glow {
-  position: fixed; left: 50%; top: 50%;
-  width: min(120vw, 1100px); aspect-ratio: 1.5;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgb(144 82 253 / .55), rgb(144 82 253 / .16) 45%, rgb(144 82 253 / 0));
-  opacity: var(--foot);
-  pointer-events: none;
-}
-
-/* ---------- step 1: the paper card ---------- */
+/* ---------- step 1: the card ---------- */
 
 .stage {
-  position: fixed; inset: 0;
+  position: relative; z-index: 3;
+  min-height: 100vh; min-height: 100svh;
   display: grid; place-items: center;
   padding: 24px;
+  pointer-events: none;      /* only the card's own links take clicks; the rest falls through */
 }
+.stage a, .stage button { pointer-events: auto; }
 
 .card {
   position: relative;
   width: min(100%, 580px);
   aspect-ratio: 91 / 55;
   color: var(--ink);
-  animation: settle .7s cubic-bezier(.2, .8, .2, 1) both;
+  --print: var(--ink);
 }
+/* With scripts on, the card waits for the 3D scene or for its failure, so it is never swapped on screen. */
+.js .card { opacity: 0; }
+.js.has-3d .card, .js.no-3d .card { opacity: 1; }
+.no-3d .card { animation: settle .7s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes settle {
   from { transform: translateY(-14px); }
   to { transform: none; }
 }
 
-/* The sheet: a fine grain, a lit lip at the upper left, a pale cut edge and a shadow at the lower right. */
+/* The flat sheet, for when there is no 3D: a fine grain, a lit lip upper left, a pale cut edge and a shadow lower right. */
 .card__paper {
   position: absolute; inset: 0;
   border-radius: 3px;
-  background-color: var(--paper);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .1  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--grain) var(--paper);
+  background-size: 256px; background-blend-mode: multiply;
   box-shadow:
     inset 1px 1px 0 rgb(255 255 255 / .8),
     2px 2px 0 var(--paper-edge),
@@ -106,9 +116,9 @@ a { color: inherit; }
 .card__org {
   margin: 0;
   display: flex; align-items: center; gap: .7em;
-  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700;
+  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700; line-height: 1.3;
 }
-.card__mark { width: 1.3em; height: 3px; border-radius: 2px; background: var(--mark); }
+.card__mark { --print: var(--mark); width: 1.3em; height: 3px; border-radius: 2px; background: var(--mark); }
 
 .card__name {
   margin: auto 0 0;
@@ -116,6 +126,7 @@ a { color: inherit; }
   line-height: 1; letter-spacing: -.02em;
 }
 .card__title {
+  --print: var(--ink-soft);
   margin: .6em 0 auto;
   font-size: clamp(.82rem, 2.5vw, 1rem); font-weight: 500;
   line-height: 1.35; color: var(--ink-soft);
@@ -124,19 +135,17 @@ a { color: inherit; }
 
 .card__foot {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700;
-  opacity: var(--foot);
+  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700; line-height: 1.3;
 }
 .card__email { margin: 0; }
 .card__links { display: flex; gap: 1.1em; margin: 0; padding: 0; list-style: none; }
-.card__foot a { display: inline-block; padding: 6px 0; text-underline-offset: 3px; }
-.card__foot a:hover { color: var(--mark); }
+.card__foot a { display: inline-block; padding: 6px 0; }
+.card :focus-visible { outline-color: var(--ink); }
 
-/* While the 3D copy is on screen, the flat card steps aside (its links fade with --foot first). */
-.is-moving .card__paper,
-.is-moving [data-print] { visibility: hidden; }
-.is-open .card__foot,
-.is-open .hint { visibility: hidden; }
+/* The 3D card is the one you see. The page's copy keeps its place and its links, unseen. */
+.has-3d .card__paper, .has-3d .card__mark { visibility: hidden; }
+.has-3d .card [data-print] { color: transparent; text-decoration-color: transparent; }
+.is-open .card, .is-open .hint { visibility: hidden; }
 
 .hint {
   position: absolute; left: 50%; bottom: max(18px, 4vh);
@@ -145,16 +154,16 @@ a { color: inherit; }
   padding: 8px 14px;
   border: 0; background: none; cursor: pointer;
   color: var(--world-note);
-  font: 700 .8rem/1 inherit; font-family: inherit; letter-spacing: .04em;
+  font: 700 .8rem/1 Archivo, sans-serif; letter-spacing: .04em;
   opacity: var(--foot);
 }
-.hint svg {
+.hint svg, .more svg {
   width: 16px; height: 28px;
   fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
   animation: bob 1.6s ease-in-out infinite;
 }
 @keyframes bob { 50% { transform: translateY(5px); } }
-.no-3d .hint { display: none; }
+.js:not(.has-3d) .hint { display: none; }
 
 /* ---------- step 2: the labels ---------- */
 
@@ -165,10 +174,12 @@ a { color: inherit; }
   --stem: 0;        /* 0 to 1, the stem grows first */
   --pill: 0;        /* 0 to 1, then the pill unfurls */
   --len: 44px;      /* stem length */
-  position: fixed; left: 0; top: 0;
+  --on: #fff;       /* text on the key colour */
+  position: fixed; left: 0; top: 0; z-index: 4;
   display: flex; align-items: center;
   height: var(--h);
   margin-top: calc(var(--h) / -2);
+  opacity: var(--labels);
   visibility: hidden;
   will-change: transform;
 }
@@ -188,57 +199,194 @@ a { color: inherit; }
   padding: 0 calc(var(--h) * .42);
   border-radius: 99px;
   background: var(--key);
-  color: #fff;
+  color: var(--on);
   font-size: calc(var(--h) * .5); font-weight: 800; line-height: var(--h);
-  text-align: center; white-space: nowrap;
+  text-align: center; white-space: nowrap; text-decoration: none;
   /* It unfurls from the stem; the text is uncovered, never scaled. */
   clip-path: inset(0 calc((1 - var(--pill)) * 100%) 0 0 round 99px);
 }
+.label__pill:hover { filter: brightness(1.12); }
 .label__value {
   position: absolute; left: calc(var(--len) + var(--h) * .32); top: calc(100% + 5px);
   color: color-mix(in srgb, var(--key) 55%, #fff);
-  font-size: calc(var(--h) * .34); font-weight: 700; white-space: nowrap;
+  font-size: calc(var(--h) * .34); font-weight: 700; line-height: 1.2; white-space: nowrap;
   opacity: calc((var(--pill) - .6) * 2.5);
 }
+.js:not(.has-3d) .layers { display: none; }
 
 /* ---------- the bar ---------- */
 
 .bar {
-  position: fixed; inset: 0 0 auto 0; z-index: 2;
+  position: fixed; inset: 0 0 auto 0; z-index: 5;
   display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap;
-  padding: 16px clamp(16px, 4vw, 40px);
+  padding: 14px clamp(16px, 4vw, 40px);
   opacity: var(--bar);
   transform: translateY(calc((1 - var(--bar)) * -10px));
   visibility: hidden;
+  transition: background-color .25s;
 }
-.is-barred .bar { visibility: visible; }
+.is-barred .bar, .no-3d .bar { visibility: visible; }
+.no-3d .bar { opacity: 1; transform: none; position: absolute; }
+.is-scrolled .bar { background-color: rgb(1 11 47 / .86); backdrop-filter: blur(8px); }
 .bar__name { margin: 0 auto 0 0; font-size: 1.15rem; font-weight: 900; letter-spacing: -.01em; }
 .bar__links { display: flex; gap: 20px; margin: 0; padding: 0; list-style: none; font-weight: 700; font-size: .95rem; }
 .bar__links a { display: inline-block; padding: 8px 0; text-decoration: none; }
-.bar__links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar__links a:hover { text-decoration: underline; }
 .bar__close {
   padding: 9px 16px; border-radius: 99px;
   border: 2px solid rgb(255 255 255 / .45); background: none; color: inherit;
-  font: 700 .9rem/1 inherit; font-family: inherit; cursor: pointer;
+  font: 700 .9rem/1 Archivo, sans-serif; cursor: pointer;
 }
 .bar__close:hover { border-color: #fff; }
+.no-3d .bar__close { display: none; }
 
-.note {
-  position: fixed; left: 0; right: 0; bottom: 14px; margin: 0;
-  text-align: center; font-size: .8rem; font-weight: 600;
+/* A cue under the open deck: there is more below. */
+.more {
+  position: fixed; left: 50%; bottom: max(14px, 3vh); z-index: 4;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin: 0;
   color: var(--world-note);
-  opacity: var(--bar);
+  font-size: .8rem; font-weight: 700; letter-spacing: .04em; line-height: 1;
+  opacity: calc(var(--bar) * var(--labels));
+  pointer-events: none;
 }
+.js:not(.has-3d) .more { display: none; }
+
+/* ---------- step 3: the sheets ---------- */
+
+.sheets {
+  position: relative; z-index: 1;
+  max-width: 948px; margin: 0 auto;
+  padding: 0 24px 22vh;
+}
+
+/* A sheet of paper per section. Its band is where that section's layer lands. */
+.sheet {
+  --on: #fff;
+  margin-top: 26vh;
+  color: var(--ink);
+  background: var(--grain) var(--paper);
+  background-size: 256px; background-blend-mode: multiply;
+  border-radius: 3px;
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / .8),
+    2px 2px 0 var(--paper-edge),
+    4px 6px 6px rgb(1 6 30 / .45),
+    18px 28px 50px rgb(1 6 30 / .5);
+  scroll-margin-top: 84px;
+}
+.sheet:first-child { margin-top: 0; }
+
+.sheet__band {
+  padding: 16px clamp(18px, 4vw, 36px);
+  border-radius: 3px 3px 0 0;
+  background: var(--grain) var(--key);
+  background-size: 256px; background-blend-mode: multiply;
+  color: var(--on);
+}
+.sheet__title {
+  margin: 0;
+  font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 900;
+  line-height: 1.1; letter-spacing: -.02em;
+}
+.sheet__body { padding: clamp(18px, 4vw, 36px); }
+.sheet__body > :first-child { margin-top: 0; }
+.sheet__body > :last-child { margin-bottom: 0; }
+
+/* While layers fly: a band is bare paper until its layer lands on it, and the swap is hidden under the layer. */
+.has-flights .sheet:not(.is-landed) .sheet__band { background-color: transparent; background-image: none; color: var(--ink); }
+/* About is the card itself, grown: the whole sheet waits for the paper to land. */
+.has-flights .sheet--about:not(.is-landed) { background: none; box-shadow: none; }
+.has-flights .sheet--about > * { transition: opacity .3s; }
+.has-flights .sheet--about:not(.is-landed) > * { opacity: 0; transition: none; }
+
+/* ---------- what is written on the sheets ---------- */
+
+.cols { display: grid; gap: 28px clamp(24px, 4vw, 44px); }
+@media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr; } }
+
+.lede { margin: 0 0 1em; font-size: clamp(1.15rem, 2.6vw, 1.45rem); font-weight: 500; line-height: 1.4; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-weight: 700; }
+.links a { display: inline-block; padding: 6px 0; }
+
+.highlights h3 { margin: 0 0 6px; font-size: .85rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.highlights ol { margin: 0; padding: 0; list-style: none; }
+.highlights li { border-top: 1px solid var(--rule); }
+.highlights a { display: block; padding: 10px 0; text-decoration: none; font-weight: 600; line-height: 1.35; }
+.highlights a:hover { text-decoration: underline; }
+.highlights li:first-child a { font-size: 1.1rem; font-weight: 800; }
+
+.entry + .entry, .entry + .cols, .cols + .entry { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.entry h3 { margin: 0; font-size: clamp(1.2rem, 2.6vw, 1.45rem); font-weight: 800; line-height: 1.25; }
+.entry h4 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.meta { margin: 4px 0 14px; color: var(--ink-soft); font-size: .95rem; font-weight: 600; }
+.headline { margin: 0 0 14px; font-size: 1.1rem; font-weight: 600; line-height: 1.45; }
+.small { margin: 12px 0 0; color: var(--ink-soft); font-size: .92rem; }
+
+.points { margin: 0; padding-left: 1.1em; }
+.points li { margin: 0 0 10px; }
+.points li::marker { color: var(--key); }
+
+.story { margin: 0; }
+.story dt { margin: 18px 0 4px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.story dd { margin: 0; }
+.story dd > p { margin: 10px 0 0; }
+
+.more-story { margin-top: 16px; border-top: 1px solid var(--rule); }
+.more-story summary { padding: 12px 0; font-weight: 800; cursor: pointer; }
+
+/* Charts are drawn to scale: each bar's start and end are percentages of the track. */
+.chart { margin: 4px 0 0; }
+.chart__row { margin-bottom: 10px; }
+.chart__head { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; font-weight: 700; line-height: 1.3; }
+.chart__track { position: relative; display: block; height: 14px; margin-top: 5px; background: rgb(28 13 74 / .07); }
+.chart__fill {
+  position: absolute; top: 0; bottom: 0;
+  left: var(--from, 0%); width: calc(var(--to) - var(--from, 0%)); min-width: 2px;
+  background: var(--key);
+}
+.chart__fill--base { background: repeating-linear-gradient(135deg, var(--ink-soft) 0 2px, transparent 2px 6px); }
+.chart__fill--plain { background: none; box-shadow: inset 0 0 0 2px var(--ink-soft); }
+.chart--cut .chart__track::after {
+  content: ""; position: absolute; top: -4px; bottom: -4px; left: var(--cut); width: 2px; background: var(--ink);
+}
+.chart figcaption { margin-top: 8px; color: var(--ink-soft); font-size: .88rem; line-height: 1.45; }
+
+.batches { margin: 12px 0 0; }
+.batches__bar { display: flex; gap: 3px; height: 12px; }
+.batches__bar span { flex: var(--n) 0 0; background: var(--key); }
+.batches figcaption { margin-top: 6px; color: var(--ink-soft); font-size: .88rem; }
+
+.notes { margin: 12px 0 0; padding: 0; list-style: none; }
+.notes li { padding: 12px 0; border-top: 1px solid var(--rule); }
+.notes strong { display: block; }
+
+.skills { margin: 0; }
+.skills dt { margin-top: 14px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.skills div:first-child dt { margin-top: 0; }
+.skills dd { margin: 2px 0 0; }
+.school { margin-top: 14px; }
+.school p { margin: 4px 0 0; }
+
+.contact__email { margin: 0 0 12px; font-size: clamp(1.2rem, 4.6vw, 1.9rem); font-weight: 900; letter-spacing: -.01em; overflow-wrap: anywhere; }
+
+.foot { position: relative; z-index: 1; padding: 0 24px 40px; text-align: center; color: var(--world-note); font-size: .85rem; font-weight: 600; }
 
 /* ---------- phones ---------- */
 
 @media (max-width: 640px) {
   .label { --h: 30px; --len: 22px; }
   .card__foot { flex-direction: column; align-items: flex-start; gap: 0; }
+  .bar { padding-top: 10px; padding-bottom: 8px; }
   .bar__links { order: 3; width: 100%; gap: 18px; }
-  .note { padding: 0 16px; }
+  .bar__close { padding: 8px 13px; font-size: .82rem; }
+  .sheets { padding-left: 14px; padding-right: 14px; }
+  .sheet { scroll-margin-top: 104px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .hint svg { animation: none; }
+  :root { scroll-behavior: auto; }
+  .card, .hint svg, .more svg { animation: none; }
+  .scene { transition: none; }
 }
