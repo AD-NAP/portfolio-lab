@@ -234,7 +234,7 @@ export function createScene({ canvas, card, keys, grain }) {
         b.mesh.quaternion.slerp(flatQ, e);
         b.mesh.scale.set(lerp(cw * scale, fl.w, e), lerp(ch * scale, fl.h, e), lerp(b.thick * scale, T_LANDED, e));
         grainW = lerp(cw, fl.w, e); grainH = lerp(ch, fl.h, e);
-        glow *= 1 - e;
+        glow *= 1 - span(e, 0, 0.3);        // a glow belongs to the dark ground, not to the paper it flies over
         gone = e;
       }
       b.mesh.visible = !(fl && fl.f >= 1);

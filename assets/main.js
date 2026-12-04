@@ -92,10 +92,10 @@
     });
     if (!scene) return;
     scene.resize();
-    // The small deck waits in the left margin when there is one, else in the bottom right corner.
+    // The small deck waits in the left margin when there is one, else in the free corner of the bar.
     var margin = rects.length ? rects[0].x : 0;
     if (margin >= 170) scene.setMarker({ cx: margin / 2, cy: H / 2, w: Math.min(170, margin - 50) });
-    else scene.setMarker({ cx: innerWidth - 50, cy: H - 74, w: 60 });
+    else scene.setMarker({ cx: innerWidth - 44, cy: document.querySelector(".bar").getBoundingClientRect().bottom - 30, w: 46 });
   }
 
   // ---------- draw: every part of the page for one moment ----------
@@ -249,7 +249,11 @@
     else if (hashed) { jumpOpen(); hashed.scrollIntoView(); }
     readyAt = last = performance.now();
     requestAnimationFrame(frame);
-    window.__lab = { ready: true, measure: measure };
+    window.__lab = {
+      ready: true,
+      // For the check: each landing spot, and the scroll position at which its layer has just landed.
+      spots: function () { return rects.map(function (r) { return { x: r.x, top: r.top, w: r.w, h: r.h, landY: r.top - r.landAt }; }); }
+    };
   }).catch(function (err) {
     // No WebGL, or the bundle did not load: a plain card, then plain sections.
     console.warn("3D scene unavailable:", err && err.message);

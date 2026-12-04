@@ -33,6 +33,7 @@
    simply has nothing below it to scroll to. */
 html { overflow-y: scroll; }
 .is-locked .sheets, .is-locked .foot { display: none; }
+.is-locked body { height: 100vh; height: 100svh; overflow: hidden; }
 
 body {
   margin: 0;
@@ -50,6 +51,7 @@ body::before {
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
+  top: 0; left: 0; margin: 0;   /* so it never adds to the page's height */
 }
 
 a { color: inherit; text-underline-offset: 3px; }
@@ -63,14 +65,14 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
   pointer-events: none;
 }
 .stars { z-index: 0; height: calc(100% + 60px); transform: translateY(calc(var(--drift) * -24px)); }
-/* The canvas lies over the sheets, so a layer can fly across them, and under the card's own links. */
-.scene { z-index: 2; opacity: 0; transition: opacity .45s; }
+/* The canvas lies over the sheets and the bar, so a layer can fly across them, and under the card's own links. */
+.scene { z-index: 6; opacity: 0; transition: opacity .45s; }
 .has-3d .scene { opacity: var(--scene); }
 
 /* ---------- step 1: the card ---------- */
 
 .stage {
-  position: relative; z-index: 3;
+  position: relative; z-index: 7;
   min-height: 100vh; min-height: 100svh;
   display: grid; place-items: center;
   padding: 24px;
@@ -293,6 +295,9 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 .sheet__body { padding: clamp(18px, 4vw, 36px); }
 .sheet__body > :first-child { margin-top: 0; }
 .sheet__body > :last-child { margin-bottom: 0; }
+
+/* About is the card's own paper, so its band is bare. */
+.sheet--about .sheet__band { background: none; color: var(--ink); padding-bottom: 0; }
 
 /* While layers fly: a band is bare paper until its layer lands on it, and the swap is hidden under the layer. */
 .has-flights .sheet:not(.is-landed) .sheet__band { background-color: transparent; background-image: none; color: var(--ink); }

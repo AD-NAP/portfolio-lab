@@ -2,7 +2,8 @@
 
 Experiment for the portfolio: a paper card in a flat-vector 3D world. Design and timeline: `docs/ARCHITECTURE.md`. Decisions: `docs/ADR.md`.
 
-- Paper is what you read (DOM), the 3D world is what you watch (WebGL). Text and links never live only in the canvas.
+- Paper is what you read, the 3D world is what you watch. Text and links never live only in the canvas: the card's print is read from real page elements (`data-print`).
+- Never show a flat thing and then swap it for a 3D one where the user can see it. The one handover (a landed layer becoming its band) happens under the slab and is measured by the check.
 - Facts come from `../portfolio/content/resume.md`. Invent nothing.
 - After editing `src/scene.js`, run `npm run build` and commit `assets/scene.js` with it.
 - Before calling a change done, run `npm run check` and look at the screenshots in `shots/`.

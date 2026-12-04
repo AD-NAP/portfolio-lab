@@ -60,18 +60,285 @@
       </button>
     </section>
 
-    <!-- Step 2: what the card is made of. One pill per layer, placed by main.js next to its slab. -->
+    <!-- Step 2: what the card is made of. One pill per layer, placed by main.js next to its slab. Each one links to its section. -->
     <section class="layers" aria-labelledby="layers-title">
       <h2 id="layers-title" class="sr-only">Inside the card</h2>
       <ol class="labels">
-        <li class="label" style="--key:#1e64fe"><span class="label__stem"></span><span class="label__pill">Experience</span><span class="label__value">Azbil, Cloud BMS</span></li>
-        <li class="label" style="--key:#fb4200"><span class="label__stem"></span><span class="label__pill">Projects</span><span class="label__value">2 builds, measured</span></li>
-        <li class="label" style="--key:#9052fd"><span class="label__stem"></span><span class="label__pill">Lessons</span><span class="label__value">6 from the dev log</span></li>
-        <li class="label" style="--key:#0b9b96"><span class="label__stem"></span><span class="label__pill">Skills</span><span class="label__value">Python, TypeScript, AWS</span></li>
-        <li class="label" style="--key:#ff4a9a"><span class="label__stem"></span><span class="label__pill">Contact</span><span class="label__value">Email is fastest</span></li>
+        <li class="label" style="--key:#1e64fe"><span class="label__stem"></span><a class="label__pill" href="#experience">Experience</a><span class="label__value">Azbil, Cloud BMS</span></li>
+        <li class="label" style="--key:#fb4200"><span class="label__stem"></span><a class="label__pill" href="#projects">Projects</a><span class="label__value">2 builds, measured</span></li>
+        <li class="label" style="--key:#9052fd"><span class="label__stem"></span><a class="label__pill" href="#notes">Lessons</a><span class="label__value">6 from the dev log</span></li>
+        <li class="label" style="--key:#0b9b96"><span class="label__stem"></span><a class="label__pill" href="#skills">Skills</a><span class="label__value">Python, TypeScript, AWS</span></li>
+        <li class="label" style="--key:#ff4a9a; --on:#1c0d4a"><span class="label__stem"></span><a class="label__pill" href="#contact">Contact</a><span class="label__value">Email is fastest</span></li>
       </ol>
     </section>
+
+    <!-- Step 3: the sheets. Each layer of the deck lands on its section: the paper on About (data-land on the whole
+         sheet), each coloured layer on its section's band. The order here is the order of the deck. -->
+    <div class="sheets">
+      <section id="about" class="sheet sheet--about" data-land aria-labelledby="about-title">
+        <div class="sheet__band"><h2 id="about-title" class="sheet__title">About</h2></div>
+        <div class="sheet__body cols" style="--key:#fb4200">
+          <div>
+            <p class="lede">Software engineer at Azbil in Singapore. I build cloud backends and AI tools in Python, TypeScript and AWS, and I keep a dev log of what each project teaches me.</p>
+            <ul class="links" aria-label="Contact">
+              <li><a href="mailto:shafik.adam98@gmail.com">Email</a></li>
+              <li><a href="https://github.com/ad-nap">GitHub</a></li>
+              <li><a href="https://www.linkedin.com/in/shafikadam/">LinkedIn</a></li>
+              <li><a href="https://ad-nap.github.io/portfolio/assets/Shafik-Adam-Resume.pdf">Resume (PDF)</a></li>
+            </ul>
+          </div>
+          <nav class="highlights" aria-labelledby="highlights-title">
+            <h3 id="highlights-title">Highlights</h3>
+            <ol>
+              <li><a href="#azbil-intern">Config prep at Azbil: from about 3 days to under 5 minutes</a></li>
+              <li><a href="#azbil-engineer">Event Log for Cloud BMS: GraphQL on AppSync, paginated over DynamoDB</a></li>
+              <li><a href="#cumulus-coach">An AWS study coach: RAG with citations, Claude tool use, refuses when unsure</a></li>
+              <li><a href="#edge-energy-optimizer">A load forecast 24.5% better than the baseline</a></li>
+              <li><a href="#notes">Six lessons from the dev log</a></li>
+            </ol>
+          </nav>
+        </div>
+      </section>
+
+      <section id="experience" class="sheet" style="--key:#1e64fe" aria-labelledby="experience-title">
+        <div class="sheet__band" data-land><h2 id="experience-title" class="sheet__title">Experience</h2></div>
+        <div class="sheet__body">
+          <article id="azbil-engineer" class="entry">
+            <h3>Systems and Application Engineer, Software Development</h3>
+            <p class="meta">Azbil ASPO, Singapore. <time datetime="2026-01">Jan 2026</time> to present. Converted to full-time from the internship.</p>
+            <p class="headline">Owned the Event Log in a 3-developer team on the Cloud BMS MVP, which Azbil Japan leadership approved for continued development toward commercial release.</p>
+            <ul class="points">
+              <li><strong>Event Log API.</strong> Delivered the Event Log feature end to end for Cloud BMS, a cloud-native building management platform: designed a GraphQL <code>eventLogs</code> query on AWS AppSync with cursor-based pagination over DynamoDB (ULID-ordered, configurable page size), structured across adapter, application, and infrastructure layers following Clean Architecture.</li>
+              <li><strong>Event Log frontend.</strong> Built the matching Svelte frontend in TypeScript with an expandable table view and infinite scroll, batching 100 records per request to handle large datasets. Wrote MSW mocks simulating 330 records and network latency to verify pagination and loading states.
+                <figure class="batches" aria-label="330 mocked records loaded in four requests: 100, 100, 100, then the last 30">
+                  <span class="batches__bar" aria-hidden="true"><span style="--n:100"></span><span style="--n:100"></span><span style="--n:100"></span><span style="--n:30"></span></span>
+                  <figcaption>Test data: 330 mocked records in 4 requests of up to 100</figcaption>
+                </figure>
+              </li>
+              <li><strong>Cloud BMS MVP.</strong> Contributed over 9 months in a 3-developer team using AWS Lambda, AppSync, DynamoDB, S3, CloudFront, and CloudWatch: owned the Event Log and assisted with other small features and bug fixes. Written in TypeScript: a Svelte frontend and an AWS CDK backend.</li>
+              <li><strong>Metadata generator.</strong> Designed and built an internal Streamlit application that generates Brick Schema building-metadata files from BMS point lists, owning UI/UX, workflow design, and implementation across a 5-month cycle. It completes the metadata pipeline feeding downstream configuration tooling, with planned integration into Cloud BMS deployments.</li>
+              <li><strong>Onboarding guide.</strong> Authored a developer onboarding guide for Cloud BMS environment setup (Docker, AWS configuration). A new junior engineer used it and, with minimal guidance, set up his environment and started development on the same day.</li>
+            </ul>
+          </article>
+
+          <div class="cols">
+            <article id="azbil-intern" class="entry">
+              <h3>Software Engineer Intern</h3>
+              <p class="meta">Azbil ASPO, Singapore. <time datetime="2025-06">Jun 2025</time> to <time datetime="2025-12">Dec 2025</time></p>
+              <figure class="chart" aria-label="Preparation time: about 3 days by hand compared with under 5 minutes with the tool, drawn to scale">
+                <div class="chart__row">
+                  <span class="chart__head"><span>By hand</span><span>~3 days</span></span>
+                  <span class="chart__track"><span class="chart__fill chart__fill--base" style="--to:100%"></span></span>
+                </div>
+                <div class="chart__row">
+                  <span class="chart__head"><span>With the tool</span><span>&lt; 5 min</span></span>
+                  <span class="chart__track"><span class="chart__fill" style="--to:0.12%"></span></span>
+                </div>
+                <figcaption>Drawn to scale. The second bar is 0.1% of the first, so it is only a line.</figcaption>
+              </figure>
+              <ul class="points" style="margin-top:14px">
+                <li><strong>Configuration tool.</strong> Built a Python tool that parses Brick Schema TTL building-metadata files and runs SPARQL queries to auto-generate customer product configuration files, reducing preparation time from approximately 3 days of manual engineering work to under 5 minutes.</li>
+              </ul>
+            </article>
+
+            <article id="ground-labs" class="entry">
+              <h3>Software Developer Intern</h3>
+              <p class="meta">Ground Labs, Singapore. <time datetime="2022-05">May 2022</time> to <time datetime="2022-08">Aug 2022</time></p>
+              <ul class="points">
+                <li>Developed frontend features for a desktop data-discovery product, including a four-pane resizable window layout and match highlighting within search results.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects" class="sheet" style="--key:#fb4200" aria-labelledby="projects-title">
+        <div class="sheet__band" data-land><h2 id="projects-title" class="sheet__title">Projects</h2></div>
+        <div class="sheet__body cols">
+          <article id="cumulus-coach" class="entry">
+            <h3>cumulus-coach</h3>
+            <p class="meta">Personal project, in progress. Started Oct 2026</p>
+            <dl class="story">
+              <dt>Problem</dt>
+              <dd>AWS documentation is long, and an LLM can answer confidently when it is wrong. I wanted a study coach that answers only from the official docs, cites the page for every claim, and says so instead of guessing.</dd>
+              <dt>Result</dt>
+              <dd>
+                <figure class="chart chart--cut" style="--cut:52.38%" aria-label="Best-match distance on 18 test questions, drawn to scale from 0 to 2.1: on-topic 0.53 to 1.04, near-topic 0.79 to 1.34, off-topic 1.74 to 2.06. The cutoff is 1.1.">
+                  <div class="chart__row">
+                    <span class="chart__head"><span>On-topic questions</span><span>0.53 to 1.04</span></span>
+                    <span class="chart__track"><span class="chart__fill" style="--from:25.14%; --to:49.62%"></span></span>
+                  </div>
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Near-topic questions</span><span>0.79 to 1.34</span></span>
+                    <span class="chart__track"><span class="chart__fill chart__fill--plain" style="--from:37.81%; --to:63.90%"></span></span>
+                  </div>
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Off-topic questions</span><span>1.74 to 2.06</span></span>
+                    <span class="chart__track"><span class="chart__fill chart__fill--plain" style="--from:82.67%; --to:98.19%"></span></span>
+                  </div>
+                  <figcaption>Best-match distance on 18 test questions, from 0 to 2.1; smaller is closer. The line is the 1.1 cutoff. Above it, a question is refused without an API call. Below it, Claude answers from the excerpts, and the system prompt refuses what they do not support.</figcaption>
+                </figure>
+                <p>Minimum demo done in Oct 2026. 18 tests run in CI on every push.</p>
+              </dd>
+              <dt>Key decisions</dt>
+              <dd>
+                <ul class="points">
+                  <li><strong>Refuse in two layers.</strong> A distance cutoff in code turns far-off questions away before any API call, and the system prompt catches what the excerpts do not support.</li>
+                  <li><strong>Local embeddings in Chroma.</strong> No second API key or cost, and it runs the same on a laptop and in CI. The trade-off is weaker retrieval than a hosted model; the eval will measure it.</li>
+                  <li><strong>One interface for every agent.</strong> <code>Agent.run(question) -&gt; Answer</code>, so the plain RAG agent and the tool-using one can be compared on the same questions.</li>
+                </ul>
+              </dd>
+            </dl>
+            <details class="more-story">
+              <summary>Read the full story</summary>
+              <dl class="story">
+                <dt>Constraints</dt>
+                <dd>A pay-as-you-go API with $5 of prepaid credits and a spend limit, so Haiku 5.5 for development. It must run on a laptop and in CI, and the tests must need no API key.</dd>
+                <dt>Architecture</dt>
+                <dd>Offline, 10 public AWS doc pages are split into 500-word chunks with 50 words of overlap, embedded locally and stored in Chroma. Online, a question is checked against the cutoff, the top 3 chunks go to Claude as numbered excerpts, and every claim cites one. The reply comes back as an <code>Answer</code>: text, a refused flag and the cited sources.</dd>
+                <dt>Implementation</dt>
+                <dd>
+                  <ul class="points">
+                    <li>The tool agent runs a Claude tool-use loop that calls <code>lookup_service</code> when the excerpts are not enough, feeds the result back as a citable source, and stops after 5 rounds.</li>
+                    <li>The tests replace Claude and Chroma with fakes, so they are free and need no API key.</li>
+                  </ul>
+                </dd>
+              </dl>
+            </details>
+            <p class="small">Next: an eval set of about 20 questions comparing the plain RAG agent with the tool-using one.</p>
+            <p class="small">Python, Claude API, Chroma, pytest, GitHub Actions</p>
+            <p class="small"><a href="https://github.com/AD-NAP/cumulus-coach">Code on GitHub</a></p>
+          </article>
+
+          <article id="edge-energy-optimizer" class="entry">
+            <h3>edge-energy-optimizer</h3>
+            <p class="meta">Personal project. Phases 1 and 2 done, Oct to Nov 2026</p>
+            <dl class="story">
+              <dt>Problem</dt>
+              <dd>Heating at the wrong hour costs more. The goal is one loop that forecasts a building's load, decides when to heat, and acts, cutting energy cost without hurting comfort. Phase 1 built the forecast on a real office building's meter data; phase 2 built the deciding and acting on a simulated heat pump home.</dd>
+              <dt>Result</dt>
+              <dd>
+                <figure class="chart" aria-label="Forecast error: 45.7 kWh for the same-hour-last-week baseline compared with 34.5 kWh for the forecast model, drawn to scale">
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Baseline error (same hour last week)</span><span>45.7 kWh</span></span>
+                    <span class="chart__track"><span class="chart__fill chart__fill--base" style="--to:100%"></span></span>
+                  </div>
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Forecast model error</span><span>34.5 kWh</span></span>
+                    <span class="chart__track"><span class="chart__fill" style="--to:75.49%"></span></span>
+                  </div>
+                  <figcaption>Phase 1 forecast: mean absolute error on the 2017 test year. Lower is better: 24.5% better than the baseline.</figcaption>
+                </figure>
+                <p>Phase 2: model predictive control cut heating cost 14% to 20% against a fixed thermostat on two unseen periods, and 3% to 8% below the look-ahead heuristic, with similar comfort.</p>
+              </dd>
+              <dt>Key decisions</dt>
+              <dd>
+                <ul class="points">
+                  <li><strong>Split by time.</strong> Trained on 2016 and tested on all of 2017, against the "same hour last week" baseline.</li>
+                  <li><strong>A simple heuristic first.</strong> Preheat 4 hours before people arrive and add 1 °C when prices are in their cheapest quarter. The predictive controller came later and had to beat it.</li>
+                  <li><strong>Learn the house from an experiment.</strong> The thermal model is fitted from a run that drives the heat pump with a random signal. Data from the thermostat runs gave a model worse than assuming the temperature stays put.</li>
+                  <li><strong>Test on unseen periods.</strong> The heuristic was tuned on the scenarios it was reported on, so every controller was also tested on two periods nothing was tuned on.</li>
+                </ul>
+              </dd>
+            </dl>
+            <details class="more-story">
+              <summary>Read the full story</summary>
+              <dl class="story">
+                <dt>Constraints</dt>
+                <dd>Everything is simulated, so no hardware. Every forecast input must be known 24 hours ahead. One year of training data. Comfort must not get worse.</dd>
+                <dt>Architecture</dt>
+                <dd>One loop: measure, forecast, decide, act. Controllers only implement <code>setpoint_c(observation, forecast)</code> and know nothing about the simulator, so a later phase can put BACnet underneath them unchanged. The predictive controller pairs a four-number thermal model with a 24-hour linear program (SciPy HiGHS), re-solved every hour.</dd>
+                <dt>Implementation</dt>
+                <dd>
+                  <ul class="points">
+                    <li>Phase 1: gradient boosted trees (scikit-learn) on real meter data from the Building Data Genome Project 2, with calendar, weather and lagged load as inputs.</li>
+                    <li>Phase 2: the BOPTEST simulator in Docker. The look-ahead heuristic alone cut heating cost 10% to 16% against the fixed thermostat.</li>
+                  </ul>
+                </dd>
+                <dt>What went wrong</dt>
+                <dd>
+                  <ul class="points">
+                    <li>The first predictive controller asked for the temperature it planned. On sunny days the setpoint drifted upward, and the heat pump kept an empty room at 28 to 30 °C (48 Kh of discomfort). Asking for the comfort floor whenever the plan says off fixed it.</li>
+                    <li>Data leakage in the forecast took three tries to remove: the lagged inputs have to count back from the hour being predicted, not from now.</li>
+                  </ul>
+                </dd>
+              </dl>
+            </details>
+            <p class="small">Phases 3 to 5 (BACnet and Modbus, a battery for peak shaving, edge deployment) are parked for now.</p>
+            <p class="small">Python, scikit-learn, SciPy, BOPTEST, Docker, pytest, uv</p>
+            <p class="small"><a href="https://github.com/AD-NAP/edge-energy-optimizer">Code on GitHub</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section id="notes" class="sheet" style="--key:#9052fd" aria-labelledby="notes-title">
+        <div class="sheet__band" data-land><h2 id="notes-title" class="sheet__title">Lessons learned</h2></div>
+        <div class="sheet__body">
+          <p class="lede">What the projects taught me beyond the numbers, pulled from my dev log.</p>
+          <div class="cols">
+            <div>
+              <h3 style="margin:0">From edge-energy-optimizer</h3>
+              <ul class="notes">
+                <li><strong>Split by time, never shuffle.</strong> The model trained on 2016 and was tested on all of 2017, so it never saw the future it was predicting.</li>
+                <li><strong>Read the bias, not only the error.</strong> The forecast ran high by 13.8 kWh because the building used about 8% less in 2017 than in 2016.</li>
+                <li><strong>Find the weak spot.</strong> Holidays were it: 61.9 kWh error on holidays against 32.6 on weekdays.</li>
+                <li><strong>Beat the simple option first.</strong> The look-ahead heuristic already cut 10% to 16%. The predictive controller had to beat that too, and did, by 3% to 8%.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 style="margin:0">From cumulus-coach</h3>
+              <ul class="notes">
+                <li><strong>Refuse in code before calling the model.</strong> A distance cutoff turns away far-off questions before any API call, so they cost nothing. The system prompt is the second layer, not the only one.</li>
+                <li><strong>Pick thresholds from measurements.</strong> On-topic and off-topic questions never overlapped, but near-topic ones did, so the 1.1 cutoff leaves the hard cases to the prompt instead of pretending a number can settle them.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="skills" class="sheet" style="--key:#0b9b96" aria-labelledby="skills-title">
+        <div class="sheet__band" data-land><h2 id="skills-title" class="sheet__title">Skills</h2></div>
+        <div class="sheet__body cols">
+          <dl class="skills">
+            <div><dt>Languages</dt><dd>Python, SQL, JavaScript, TypeScript; familiar with Java</dd></div>
+            <div><dt>Cloud and infrastructure</dt><dd>AWS (Lambda, AppSync, DynamoDB, S3, CloudFront, CloudWatch), AWS CDK (TypeScript), Docker, GitHub Actions</dd></div>
+            <div><dt>Data and APIs</dt><dd>DynamoDB, GraphQL, SPARQL, RDF/Brick Schema</dd></div>
+            <div><dt>AI and LLM</dt><dd>Claude API (function calling, structured outputs), RAG, embeddings, Chroma</dd></div>
+            <div><dt>Frontend</dt><dd>Streamlit, Svelte, React, HTML/CSS</dd></div>
+            <div><dt>Practices and tools</dt><dd>Git, Clean Architecture, pytest, MSW, GitHub Copilot</dd></div>
+          </dl>
+          <div id="education" class="entry">
+            <h3>Education</h3>
+            <article class="school">
+              <h4>National University of Singapore</h4>
+              <p>Bachelor of Computing (Computer Science), Honours (Merit), School of Computing, 2021 to Jan 2026</p>
+              <p class="small">Coursework: Software Engineering; Data Structures and Algorithms; Design and Analysis of Algorithms; Programming Methodology I and II; Computer Organisation; Introduction to AI.</p>
+            </article>
+            <article class="school">
+              <h4>Singapore Polytechnic</h4>
+              <p>Diploma in Electrical and Electronic Engineering (Computer and Power specialisation), Apr 2015 to May 2018</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="sheet" style="--key:#ff4a9a; --on:#1c0d4a" aria-labelledby="contact-title">
+        <div class="sheet__band" data-land><h2 id="contact-title" class="sheet__title">Contact</h2></div>
+        <div class="sheet__body">
+          <p class="lede">Open to backend software development and AI engineering roles. The fastest way to reach me is email.</p>
+          <p class="contact__email"><a href="mailto:shafik.adam98@gmail.com">shafik.adam98@gmail.com</a></p>
+          <ul class="links" aria-label="More links">
+            <li><a href="https://github.com/ad-nap">GitHub</a></li>
+            <li><a href="https://www.linkedin.com/in/shafikadam/">LinkedIn</a></li>
+            <li><a href="https://ad-nap.github.io/portfolio/assets/Shafik-Adam-Resume.pdf">Resume (PDF)</a></li>
+          </ul>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <p class="more" aria-hidden="true">Scroll<svg viewBox="0 0 16 28"><path d="M8 1v25M2 19l6 7 6-7"/></svg></p>
+  <footer class="foot">An experiment for my portfolio. Plain HTML, CSS and JavaScript, with three.js for the 3D.</footer>
 
 </body>
 </html>
