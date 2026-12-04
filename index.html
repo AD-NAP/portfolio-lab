@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shafik Adam, portfolio lab</title>
+  <meta name="description" content="An experiment for Shafik Adam's portfolio: a paper business card that comes apart in a flat-vector 3D world.">
+  <!-- An experiment. The real site is https://ad-nap.github.io/portfolio/ and should be the one search engines find. -->
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#010b2f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/main.js" defer></script>
+</head>
+<body>
+  <!-- The world: a gradient ground (on body), dim stars, a glow behind the card, then the 3D canvas. All decorative. -->
+  <canvas id="stars" class="stars" aria-hidden="true"></canvas>
+  <div class="card-glow" aria-hidden="true"></div>
+  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
+
+  <!-- The bar: arrives once the card is open, so the contact links are never lost. -->
+  <header class="bar">
+    <p class="bar__name">Shafik Adam</p>
+    <ul class="bar__links" aria-label="Contact">
+      <li><a href="mailto:shafik.adam98@gmail.com">Email</a></li>
+      <li><a href="https://github.com/ad-nap">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/shafikadam/">LinkedIn</a></li>
+      <li><a href="https://ad-nap.github.io/portfolio/assets/Shafik-Adam-Resume.pdf">Resume</a></li>
+    </ul>
+    <button class="bar__close" type="button">See my card again</button>
+  </header>
+
+  <main>
+    <!-- Step 1: the paper card. Real text and links; the 3D copy only takes over while it moves. -->
+    <section id="card" class="stage" aria-labelledby="card-name">
+      <div class="card">
+        <span class="card__paper" aria-hidden="true"></span>
+        <div class="card__front">
+          <p class="card__org"><span class="card__mark" data-print="mark" aria-hidden="true"></span><span data-print>Azbil ASPO, Singapore</span></p>
+          <h1 id="card-name" class="card__name" data-print>Shafik Adam</h1>
+          <p class="card__title"><span data-print>Systems and Application Engineer,</span> <span data-print>Software Development</span></p>
+          <div class="card__foot">
+            <p class="card__email"><a href="mailto:shafik.adam98@gmail.com">shafik.adam98@gmail.com</a></p>
+            <ul class="card__links" aria-label="Elsewhere">
+              <li><a href="https://github.com/ad-nap">GitHub</a></li>
+              <li><a href="https://www.linkedin.com/in/shafikadam/">LinkedIn</a></li>
+              <li><a href="https://ad-nap.github.io/portfolio/assets/Shafik-Adam-Resume.pdf">Resume</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <button class="hint" type="button" aria-label="Open the card">
+        <span class="hint__text">Scroll to open</span>
+        <svg viewBox="0 0 16 28" aria-hidden="true"><path d="M8 1v25M2 19l6 7 6-7"/></svg>
+      </button>
+    </section>
+
+    <!-- Step 2: what the card is made of. One pill per layer, placed by main.js next to its slab. -->
+    <section class="layers" aria-labelledby="layers-title">
+      <h2 id="layers-title" class="sr-only">Inside the card</h2>
+      <ol class="labels">
+        <li class="label" style="--key:#1e64fe"><span class="label__stem"></span><span class="label__pill">Experience</span><span class="label__value">Azbil, Cloud BMS</span></li>
+        <li class="label" style="--key:#fb4200"><span class="label__stem"></span><span class="label__pill">Projects</span><span class="label__value">2 builds, measured</span></li>
+        <li class="label" style="--key:#9052fd"><span class="label__stem"></span><span class="label__pill">Lessons</span><span class="label__value">6 from the dev log</span></li>
+        <li class="label" style="--key:#0b9b96"><span class="label__stem"></span><span class="label__pill">Skills</span><span class="label__value">Python, TypeScript, AWS</span></li>
+        <li class="label" style="--key:#ff4a9a"><span class="label__stem"></span><span class="label__pill">Contact</span><span class="label__value">Email is fastest</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <p class="note">Experiment, steps 1 and 2. The layers become the sections next.</p>
+</body>
+</html>

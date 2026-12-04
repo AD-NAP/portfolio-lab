@@ -1,0 +1,244 @@
+/* portfolio-lab: a paper card in a flat-vector 3D world.
+   Paper is what you read. The world is what you watch. */
+
+:root {
+  /* The world (from the video studio's flat-vector look) */
+  --ground-center: #111655;
+  --ground-edge: #010b2f;
+  --world-text: #ffffff;
+  --world-note: #a98bff;
+  /* The paper */
+  --paper: #f6eedd;
+  --paper-edge: #fffaf0;
+  --ink: #1c0d4a;
+  --ink-soft: #4a3a78;
+  --mark: #fb4200;
+  /* Where the hero is, so the ground is lightest behind it (main.js moves these) */
+  --hero-x: 50%;
+  --hero-y: 48%;
+  /* 0 to 1 parts of the open, written by main.js */
+  --foot: 1;      /* the card's links and the hint */
+  --bar: 0;       /* the bar */
+  --drift: 0;     /* the stars' small parallax */
+  font-family: Archivo, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  overflow: hidden;
+  color: var(--world-text);
+  background:
+    radial-gradient(120vmax 90vmax at var(--hero-x) var(--hero-y), var(--ground-center), var(--ground-edge) 70%)
+    var(--ground-edge);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+a { color: inherit; }
+:focus-visible { outline: 3px solid #67f3fe; outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- the world ---------- */
+
+.stars, .scene {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+.stars { transform: translateY(calc(var(--drift) * -24px)); }
+.scene { visibility: hidden; }
+.is-moving .scene { visibility: visible; }
+
+/* A glow in the card's own hue, behind it. It fades as the layers bring their own. */
+.card-glow {
+  position: fixed; left: 50%; top: 50%;
+  width: min(120vw, 1100px); aspect-ratio: 1.5;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(144 82 253 / .55), rgb(144 82 253 / .16) 45%, rgb(144 82 253 / 0));
+  opacity: var(--foot);
+  pointer-events: none;
+}
+
+/* ---------- step 1: the paper card ---------- */
+
+.stage {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  padding: 24px;
+}
+
+.card {
+  position: relative;
+  width: min(100%, 580px);
+  aspect-ratio: 91 / 55;
+  color: var(--ink);
+  animation: settle .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes settle {
+  from { transform: translateY(-14px); }
+  to { transform: none; }
+}
+
+/* The sheet: a fine grain, a lit lip at the upper left, a pale cut edge and a shadow at the lower right. */
+.card__paper {
+  position: absolute; inset: 0;
+  border-radius: 3px;
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .1  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / .8),
+    2px 2px 0 var(--paper-edge),
+    4px 6px 6px rgb(1 6 30 / .5),
+    22px 34px 60px rgb(1 6 30 / .6);
+}
+
+.card__front {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding: clamp(18px, 5.2%, 34px);
+}
+
+.card__org {
+  margin: 0;
+  display: flex; align-items: center; gap: .7em;
+  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700;
+}
+.card__mark { width: 1.3em; height: 3px; border-radius: 2px; background: var(--mark); }
+
+.card__name {
+  margin: auto 0 0;
+  font-size: clamp(2.1rem, 9.5vw, 4rem); font-weight: 900;
+  line-height: 1; letter-spacing: -.02em;
+}
+.card__title {
+  margin: .6em 0 auto;
+  font-size: clamp(.82rem, 2.5vw, 1rem); font-weight: 500;
+  line-height: 1.35; color: var(--ink-soft);
+}
+.card__title span { display: block; }
+
+.card__foot {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  font-size: clamp(.8rem, 2.4vw, .95rem); font-weight: 700;
+  opacity: var(--foot);
+}
+.card__email { margin: 0; }
+.card__links { display: flex; gap: 1.1em; margin: 0; padding: 0; list-style: none; }
+.card__foot a { display: inline-block; padding: 6px 0; text-underline-offset: 3px; }
+.card__foot a:hover { color: var(--mark); }
+
+/* While the 3D copy is on screen, the flat card steps aside (its links fade with --foot first). */
+.is-moving .card__paper,
+.is-moving [data-print] { visibility: hidden; }
+.is-open .card__foot,
+.is-open .hint { visibility: hidden; }
+
+.hint {
+  position: absolute; left: 50%; bottom: max(18px, 4vh);
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  border: 0; background: none; cursor: pointer;
+  color: var(--world-note);
+  font: 700 .8rem/1 inherit; font-family: inherit; letter-spacing: .04em;
+  opacity: var(--foot);
+}
+.hint svg {
+  width: 16px; height: 28px;
+  fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  animation: bob 1.6s ease-in-out infinite;
+}
+@keyframes bob { 50% { transform: translateY(5px); } }
+.no-3d .hint { display: none; }
+
+/* ---------- step 2: the labels ---------- */
+
+.labels { margin: 0; padding: 0; list-style: none; }
+
+.label {
+  --h: 40px;        /* pill height; every other size follows it */
+  --stem: 0;        /* 0 to 1, the stem grows first */
+  --pill: 0;        /* 0 to 1, then the pill unfurls */
+  --len: 44px;      /* stem length */
+  position: fixed; left: 0; top: 0;
+  display: flex; align-items: center;
+  height: var(--h);
+  margin-top: calc(var(--h) / -2);
+  visibility: hidden;
+  will-change: transform;
+}
+.is-labelled .label { visibility: visible; }
+
+.label__stem {
+  flex: none;
+  width: var(--len); height: calc(var(--h) * .154);
+  border-radius: 99px;
+  background: var(--key);
+  transform: scaleX(var(--stem)); transform-origin: left center;
+}
+.label__pill {
+  flex: none;
+  min-width: calc(var(--h) * 1.5); height: var(--h);
+  margin-left: calc(var(--h) * -.1);
+  padding: 0 calc(var(--h) * .42);
+  border-radius: 99px;
+  background: var(--key);
+  color: #fff;
+  font-size: calc(var(--h) * .5); font-weight: 800; line-height: var(--h);
+  text-align: center; white-space: nowrap;
+  /* It unfurls from the stem; the text is uncovered, never scaled. */
+  clip-path: inset(0 calc((1 - var(--pill)) * 100%) 0 0 round 99px);
+}
+.label__value {
+  position: absolute; left: calc(var(--len) + var(--h) * .32); top: calc(100% + 5px);
+  color: color-mix(in srgb, var(--key) 55%, #fff);
+  font-size: calc(var(--h) * .34); font-weight: 700; white-space: nowrap;
+  opacity: calc((var(--pill) - .6) * 2.5);
+}
+
+/* ---------- the bar ---------- */
+
+.bar {
+  position: fixed; inset: 0 0 auto 0; z-index: 2;
+  display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap;
+  padding: 16px clamp(16px, 4vw, 40px);
+  opacity: var(--bar);
+  transform: translateY(calc((1 - var(--bar)) * -10px));
+  visibility: hidden;
+}
+.is-barred .bar { visibility: visible; }
+.bar__name { margin: 0 auto 0 0; font-size: 1.15rem; font-weight: 900; letter-spacing: -.01em; }
+.bar__links { display: flex; gap: 20px; margin: 0; padding: 0; list-style: none; font-weight: 700; font-size: .95rem; }
+.bar__links a { display: inline-block; padding: 8px 0; text-decoration: none; }
+.bar__links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar__close {
+  padding: 9px 16px; border-radius: 99px;
+  border: 2px solid rgb(255 255 255 / .45); background: none; color: inherit;
+  font: 700 .9rem/1 inherit; font-family: inherit; cursor: pointer;
+}
+.bar__close:hover { border-color: #fff; }
+
+.note {
+  position: fixed; left: 0; right: 0; bottom: 14px; margin: 0;
+  text-align: center; font-size: .8rem; font-weight: 600;
+  color: var(--world-note);
+  opacity: var(--bar);
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+  .label { --h: 30px; --len: 22px; }
+  .card__foot { flex-direction: column; align-items: flex-start; gap: 0; }
+  .bar__links { order: 3; width: 100%; gap: 18px; }
+  .note { padding: 0 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .hint svg { animation: none; }
+}
