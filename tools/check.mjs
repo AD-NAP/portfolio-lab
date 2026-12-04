@@ -1,8 +1,9 @@
 // `npm run check`: screenshots into shots/, at 1280 and 390 wide.
 //   - the open, frozen at p = 0, 0.5 and 1
 //   - the scroll: the deck shrinking, layers in flight, layers landed, the last section
-//   - the landing swap: a band just before and just after its layer lands must be the same colour
-//   - the set pieces: each at the start, middle and end of its scrub
+//   - the landing swap: a card just before and just after its layer lands must be the same colour
+//   - live paging: one wheel opens the card, the next ones go card to card
+//   - the set pieces: each early, part way and at the end of its play
 //   - the fallbacks: no WebGL, and reduced motion, must still scroll with every section readable
 // Fails on any console error. Screenshots cannot show scroll smoothness: try that by hand, on a phone too.
 import { chromium } from "playwright";
@@ -59,45 +60,73 @@ for (const size of sizes) {
   const spots = await pg.evaluate(() => window.__lab.spots());
   if (spots.length !== 6) problems.push(`${size.name}: expected 6 landing spots, found ${spots.length}`);
   const H = size.height;
+  const rest = await pg.evaluate(() => window.__lab.stops());
   const stops = {
     "1-open": 0,
-    "2-deck-shrinking": H * 0.3,
+    "2-deck-leaving": H * 0.3,
     "3-about-in-flight": Math.max(0, spots[0].landY - H * 0.25),
-    "4-about-landed": spots[0].landY + 4,
+    "4-about": rest[1],
     "5-experience-in-flight": spots[1].landY - H * 0.25,
-    "6-experience-landed": spots[1].landY + 4,
-    "7-projects": spots[2].landY + H * 0.3,
+    "6-experience-just-landed": spots[1].landY + 2,
+    "7-experience": rest[2],
     "8-end": 1e6,
   };
   for (const [name, y] of Object.entries(stops)) {
     await scrollTo(pg, y);
+    if (name === "7-experience") await pg.waitForTimeout(800); // the cover peels up
     await pg.screenshot({ path: `shots/${size.name}-scroll-${name}.png` });
   }
 
-  // The swap: 3 px before a band's layer lands (the layer covers it) and 3 px after (the band itself shows).
+  // The swap: 3 px before a card's layer lands (the layer covers it) and 3 px after (the card's own cover shows).
   for (const i of [1, 3, 5]) {
     const s = spots[i];
     await scrollTo(pg, s.landY - 3);
-    const before = await patch(pg, s.x + 12, s.top - (s.landY - 3) + s.h - 16);
+    const before = await patch(pg, s.x + s.w - 90, s.top - (s.landY - 3) + 20);
     await scrollTo(pg, s.landY + 3);
-    const after = await patch(pg, s.x + 12, s.top - (s.landY + 3) + s.h - 16);
+    const after = await patch(pg, s.x + s.w - 90, s.top - (s.landY + 3) + 20);
     const off = Math.max(...before.map((v, k) => Math.abs(v - after[k])));
-    console.log(`${size.name}: band ${i} before [${before.map((v) => v.toFixed(1))}] after [${after.map((v) => v.toFixed(1))}]`);
-    if (off > 3) problems.push(`${size.name}: band ${i} changes colour when its layer lands (off by ${off.toFixed(1)})`);
+    console.log(`${size.name}: card ${i} before [${before.map((v) => v.toFixed(1))}] after [${after.map((v) => v.toFixed(1))}]`);
+    if (off > 3) problems.push(`${size.name}: card ${i} changes colour when its layer lands (off by ${off.toFixed(1)})`);
   }
 
-  // The set pieces: each one at the start, the middle and the end of its scrub.
+  // The set pieces: each plays once it is in view. Early, part way, and at its end.
   const shows = await pg.evaluate(() => window.__lab.shows());
   if (shows.length !== 3) problems.push(`${size.name}: expected 3 set pieces, found ${shows.length}`);
-  const maxY = await pg.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   for (const sh of shows) {
-    if (sh.top - H * 0.32 > maxY) problems.push(`${size.name}: the ${sh.name} piece cannot reach the end of its scrub`);
-    for (const q of [0.3, 0.65, 1]) {
-      await scrollTo(pg, sh.top - H * (0.92 - 0.6 * q));
-      await pg.locator(`.piece[data-piece="${sh.name}"] .piece__view`).screenshot({ path: `shots/${size.name}-piece-${sh.name}-${q}.png` });
+    await scrollTo(pg, sh.top - (H - sh.h) / 2);
+    const view = pg.locator(`.piece[data-piece="${sh.name}"] .piece__view`);
+    for (const [name, wait] of [["1-early", 450], ["2-part", 700], ["3-end", 1300]]) {
+      await pg.waitForTimeout(wait);
+      await view.screenshot({ path: `shots/${size.name}-piece-${sh.name}-${name}.png` });
     }
   }
   await pg.context().close();
+
+  // Live, with a mouse: one wheel opens the card, the next ones go card to card.
+  if (size.name === "desktop") {
+    const live = await open(browser, size, URL);
+    const y = () => live.evaluate(() => Math.round(scrollY));
+    const rest = async () => live.evaluate(() => window.__lab.stops());
+    await live.mouse.move(640, 400);
+    await live.mouse.wheel(0, 120); await live.waitForTimeout(250);
+    await live.screenshot({ path: "shots/desktop-live-open-250ms.png" });
+    await live.waitForTimeout(1600);
+    const st = await rest();
+    if (await live.evaluate(() => document.documentElement.classList.contains("is-locked"))) problems.push("live: the card did not open in 1.85s");
+    await live.mouse.wheel(0, 120); await live.waitForTimeout(900);
+    if (Math.abs((await y()) - st[1]) > 2) problems.push(`live: the second wheel did not stop on About (at ${await y()}, wanted ${st[1]})`);
+    await live.mouse.wheel(0, 120); await live.waitForTimeout(900);
+    if (Math.abs((await y()) - st[2]) > 2) problems.push(`live: the third wheel did not stop on Experience (at ${await y()}, wanted ${st[2]})`);
+    await live.waitForTimeout(700);
+    await live.screenshot({ path: "shots/desktop-live-experience.png" });
+    await live.mouse.wheel(0, 120); await live.waitForTimeout(400);     // a tall card: this one scrolls inside it
+    const inside = await y();
+    if (!(inside > st[2] && inside < st[3])) problems.push(`live: the wheel did not scroll inside the tall card (at ${inside})`);
+    await live.mouse.wheel(0, -120); await live.waitForTimeout(400);
+    await live.mouse.wheel(0, -120); await live.waitForTimeout(900);
+    if (Math.abs((await y()) - st[1]) > 60) problems.push(`live: wheeling up from Experience did not return to About (at ${await y()})`);
+    await live.context().close();
+  }
 
   // Reduced motion: one wheel opens it at once, the page scrolls, and the last section is readable.
   const calm = await open(browser, size, URL, { reducedMotion: "reduce" });
@@ -122,6 +151,9 @@ for (const size of sizes) {
   problems.length = before; // the WebGL failure itself logs an error; that is expected here
   if (await pg.evaluate(() => window.__lab.ready)) problems.push("no-WebGL run still started the scene");
   if (!(await pg.locator(".card__email a").isVisible())) problems.push(`${size.name}: no WebGL: the card's links are gone`);
+  const ink = await pg.locator("#card-name").evaluate((el) => getComputedStyle(el).color);
+  if (/, 0\)$/.test(ink) || ink === "transparent") problems.push(`${size.name}: no WebGL: the card's text is invisible`);
+  if (!(await pg.locator(".bar__name").isVisible())) problems.push(`${size.name}: no WebGL: the bar is missing`);
   await pg.screenshot({ path: `shots/${size.name}-no-webgl-card.png` });
   await pg.locator("#experience").scrollIntoViewIfNeeded();
   await pg.waitForTimeout(600);

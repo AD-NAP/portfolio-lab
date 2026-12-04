@@ -21,7 +21,8 @@
   var frozen = params.has("p") ? Math.max(0, Math.min(1, parseFloat(params.get("p")) || 0)) : null;
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var flying = !reduced && lands.length > 0;    // do the layers fly to their sections?
-  var DURATION = 2200;                          // ms, card to fully open
+  var DURATION = 1500;                          // ms, card to fully open
+  var PAGE = 520;                               // ms, one card to the next
 
   var scene = null;          // set once the 3D scene is ready
   var readyAt = 0;           // when it became ready, for the card's arrival
@@ -31,10 +32,17 @@
   var lastScrollAt = 0;      // so the tail of a flick to the top does not also close the card
   var tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   var rects = [];            // page positions of the landing spots
+  var stops = [0];           // scroll positions the page rests at: the open deck, then the top of each card
+  var barH = 84;             // room the bar takes at the top
+  var paging = null;         // a jump from one card to the next, while it plays
+  var armed = true;          // false until the wheel has gone quiet after a jump
+  var lastWheel = 0;
+  var frameDt = 16;          // ms since the last frame
+  var frozenPieces = params.has("pieces");   // ?pieces shows every set piece at its end, for a screenshot
   var pieces = null;         // the set pieces' renderer, once it is ready
   var shows = Array.prototype.slice.call(document.querySelectorAll(".piece")).map(function (el) {
     return { name: el.dataset.piece, view: el.querySelector(".piece__view"), canvas: el.querySelector("canvas"),
-      tags: Array.prototype.slice.call(el.querySelectorAll(".tag")), top: 0, w: 0, h: 0, widths: [] };
+      tags: Array.prototype.slice.call(el.querySelectorAll(".tag")), sheet: el.closest(".sheet"), q: 0, top: 0, w: 0, h: 0, widths: [] };
   });
   var H = innerHeight;
 
@@ -88,13 +96,16 @@
   // ---------- layout: where things are on the page, measured once and after every resize ----------
   function measure() {
     H = innerHeight;
+    barH = Math.round(document.querySelector(".bar").getBoundingClientRect().height) + 14;
+    root.style.setProperty("--bar-h", barH + "px");
     var maxScroll = Math.max(0, root.scrollHeight - H);
     rects = lands.map(function (el) {
       var r = el.getBoundingClientRect(), top = r.top + scrollY;
-      // A layer has landed when its spot is 40% down the screen, or as high as the page lets it get.
-      var landAt = Math.max(H * .4, top - maxScroll + H * .05);
-      return { x: r.left, top: top, w: r.width, h: r.height, landAt: landAt, sheet: el.closest(".sheet") };
+      // A card has landed just before its top reaches the bar, or as high as the page lets it get.
+      var landAt = Math.max(barH + H * .1, top - maxScroll + H * .05);
+      return { x: r.left, top: top, w: r.width, h: r.height, landAt: landAt, sheet: el };
     });
+    stops = [0].concat(rects.map(function (r) { return Math.min(maxScroll, Math.round(r.top - barH)); }));
     shows.forEach(function (sh) {
       var r = sh.view.getBoundingClientRect();
       sh.top = r.top + scrollY; sh.w = sh.view.clientWidth; sh.h = r.height;
@@ -102,10 +113,8 @@
     });
     if (!scene) return;
     scene.resize();
-    // The small deck waits in the left margin when there is one, else in the free corner of the bar.
-    var margin = rects.length ? rects[0].x : 0;
-    if (margin >= 170) scene.setMarker({ cx: margin / 2, cy: H / 2, w: Math.min(170, margin - 50) });
-    else scene.setMarker({ cx: innerWidth - 44, cy: document.querySelector(".bar").getBoundingClientRect().bottom - 30, w: 46 });
+    // Once the page scrolls, the deck sinks below the bottom edge. Each card rises from there.
+    scene.setMarker({ cx: innerWidth / 2, cy: H + Math.min(innerWidth, 900) * .22, w: Math.min(innerWidth * .6, 420) });
   }
 
   // ---------- draw: every part of the page for one moment ----------
@@ -126,15 +135,16 @@
     if (flying) {
       for (var i = 0; i < rects.length; i++) {
         var r = rects[i], top = r.top - y;
-        var f = p < 1 ? 0 : clamp((r.landAt + H * .55 - top) / (H * .55));
-        flights.push({ f: f, x: r.x, y: top, w: r.w, h: r.h });
+        var f = p < 1 ? 0 : clamp((r.landAt + H * .6 - top) / (H * .6));
+        // The layer becomes the whole card: as wide as the sheet, and as tall as the screen can show of it.
+        flights.push({ f: f, x: r.x, y: top, w: r.w + 2, h: Math.min(r.h + 2, Math.max(160, H + 80 - top)) });
         r.sheet.classList.toggle("is-landed", f >= 1);
       }
     } else if (reduced) {
       root.style.setProperty("--scene", String(1 - clamp(hero * 3)));   // no flights: the deck just leaves
     }
 
-    drawPieces(y, now);
+    drawPieces(y, now, frameDt);
 
     var still = frozen !== null || reduced;
     var out = scene.render({
@@ -155,14 +165,18 @@
     }
   }
 
-  // ---------- the set pieces: each is scrubbed by its own trip up the screen ----------
-  function drawPieces(y, now) {
+  // ---------- the set pieces: each plays once it is in view on a landed card, and rewinds when it has left ----------
+  var PIECE = 1900;          // ms, a piece from start to end
+  function drawPieces(y, now, dt) {
     if (!pieces) return;
     for (var i = 0; i < shows.length; i++) {
       var sh = shows[i], top = sh.top - y;
-      if (top > H || top + sh.h < 0 || !sh.h) continue;                 // out of view: not drawn
-      // q is 0 as the piece's top enters at the bottom of the screen and 1 once it is a third of the way down.
-      var q = reduced ? 1 : clamp((H * .92 - top) / (H * .6));
+      var seen = Math.min(top + sh.h, H) - Math.max(top, barH);         // how much of it is on screen, px
+      if (seen <= 0 || !sh.h) { sh.q = 0; continue; }                   // out of view: not drawn, and rewound
+      var landed = !flying || sh.sheet.classList.contains("is-landed");
+      if (reduced || frozenPieces) sh.q = 1;
+      else if (landed && seen >= sh.h * .55) sh.q = Math.min(1, sh.q + dt / PIECE);
+      var q = sh.q;
       var at = pieces.draw(i, q, reduced ? 0 : now / 1000);
       for (var k = 0; k < sh.tags.length && k < at.length; k++) {
         var tag = sh.tags[k], a = parseFloat(tag.dataset.at), w = sh.widths[k];
@@ -183,7 +197,7 @@
   }
 
   function frame(now) {
-    var dt = Math.min(now - last, 50); last = now;
+    var dt = Math.min(now - last, 50); last = now; frameDt = dt;
     if (closing && scrollY <= 0) { closing = false; setLocked(true); target = 0; }
     if (t !== target) {
       var step = dt / DURATION;
@@ -192,7 +206,12 @@
     }
     var k = Math.min(1, dt / 110);        // the card leans toward the pointer, and eases back
     tilt.x += (tilt.tx - tilt.x) * k; tilt.y += (tilt.ty - tilt.y) * k;
-    draw(easeInOut(t), now);
+    if (paging) {                         // a jump to the next card: quick, and easing out
+      var k = clamp((now - paging.t0) / PAGE);
+      scrollTo({ top: paging.from + (paging.to - paging.from) * easeOut(k), behavior: "instant" });
+      if (k >= 1) paging = null;
+    }
+    draw(t, now);
     requestAnimationFrame(frame);
   }
 
@@ -203,7 +222,7 @@
   }
   function close() {
     if (frozen !== null || !scene || target === 0) return;
-    if (scrollY > 0) { closing = true; scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return; }
+    if (scrollY > 0) { closing = true; pageTo(0); return; }
     setLocked(true);
     target = 0;
     if (reduced) t = 0;
@@ -215,11 +234,40 @@
   var atTop = function () { return scrollY <= 0 && performance.now() - lastScrollAt > 400; };
   addEventListener("scroll", function () { if (scrollY > 0) lastScrollAt = performance.now(); }, { passive: true });
 
+  // One scroll of the wheel takes the page to the next card. Inside a card taller than the screen the wheel
+  // scrolls as usual, and it jumps once the card's end is on screen.
+  function pageTo(y) {
+    if (reduced) { scrollTo({ top: y, behavior: "instant" }); return; }
+    paging = { from: scrollY, to: y, t0: performance.now() };
+  }
+  function nextStop(dir) {
+    var y = scrollY, i = 0;
+    while (i + 1 < stops.length && stops[i + 1] <= y + 2) i++;       // the card the page is on (0 is the open deck)
+    if (dir > 0) {
+      if (i + 1 >= stops.length) return null;
+      var end = i === 0 ? 0 : rects[i - 1].top + rects[i - 1].h;      // where this card ends on the page
+      return end - y <= H - 20 ? stops[i + 1] : null;                 // its end is on screen: go on
+    }
+    if (y > stops[i] + 8) return null;                                // not at this card's top yet: scroll as usual
+    if (i === 0) return null;
+    if (i === 1) return 0;
+    var prev = rects[i - 2];
+    return Math.max(stops[i - 1], Math.round(prev.top + prev.h - H + 28));   // the end of the card before
+  }
   addEventListener("wheel", function (e) {
-    if (Math.abs(e.deltaY) < 4) return;
-    if (e.deltaY > 0) { if (t < 1) open(); }
-    else if (t < 1 || atTop()) close();
-  }, { passive: true });
+    if (!scene || Math.abs(e.deltaY) < 4 || e.ctrlKey) return;     // no 3D: the page scrolls as any page does
+    var now = performance.now(), quiet = now - lastWheel > 160;
+    lastWheel = now;
+    if (t < 1) { e.preventDefault(); if (e.deltaY > 0) open(); else close(); return; }
+    if (paging) { e.preventDefault(); return; }
+    if (!armed) { if (quiet) armed = true; else { e.preventDefault(); return; } }   // the tail of the last scroll
+    if (e.deltaY < 0 && atTop()) { e.preventDefault(); close(); return; }
+    var to = nextStop(e.deltaY > 0 ? 1 : -1);
+    if (to === null) return;
+    e.preventDefault();
+    armed = false;
+    pageTo(to);
+  }, { passive: false });
 
   var touchY = null;
   addEventListener("touchstart", function (e) { touchY = e.touches[0].clientY; }, { passive: true });
@@ -292,11 +340,14 @@
 // Each set piece's place on the page, and the screen height, so the check can scroll one to any q.
       shows: function () { return shows.map(function (sh) { return { name: sh.name, top: sh.top, h: sh.h }; }); },
       H: function () { return H; },
+stops: function () { return stops.slice(); },
       spots: function () { return rects.map(function (r) { return { x: r.x, top: r.top, w: r.w, h: r.h, landY: r.top - r.landAt }; }); }
     };
   }).catch(function (err) {
     // No WebGL, or the bundle did not load: a plain card, then plain sections.
     console.warn("3D scene unavailable:", err && err.message);
+    scene = pieces = null;
+    root.classList.remove("has-3d", "has-flights", "has-pieces");   // whatever had been switched on before it failed
     root.classList.add("no-3d");
     setLocked(false);
     window.__lab = { ready: false };

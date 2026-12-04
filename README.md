@@ -8,8 +8,8 @@ The rule of the mix: **paper is what you read, the 3D world is what you watch.**
 
 1. **The card.** A paper card on a navy ground with dim stars, drawn in 3D from the first frame. It has grain and a glow, and it tilts toward the mouse.
 2. **The open.** Scroll, swipe, press Space or use the button. The card tilts back and comes apart into coloured layers, one per section, each with a pill label that links to its section. Scroll up at the top to close it.
-3. **The sections.** Keep scrolling. The deck shrinks to a small marker, and each layer flies out of it and lands as the header of its section. The paper itself lands as About.
-4. **The set pieces.** Three proof points each have a small 3D scene in a window cut through the paper, scrubbed as it passes up the screen: 3 days against 5 minutes, the study coach's cutoff as a gate, and a heat pump home with its heating cost.
+3. **The cards.** Each scroll goes to the next section. Its layer rises from below, lands as the whole card, then peels up into the header band. The paper itself lands as About.
+4. **The set pieces.** Three proof points each have a small 3D scene in a window cut through the paper, which plays once it is in view: 3 days against 5 minutes, the study coach's cutoff as a gate, and a heat pump home with its heating cost.
 
 ## Run it
 

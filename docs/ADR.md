@@ -86,3 +86,20 @@
 **Decision.** Each set piece has its own 2D canvas inside its sheet. A second, shared WebGL renderer draws the pieces in view and copies each picture across in the same frame. A piece is scrubbed by its own position on the screen, with no pinning. The camera is orthographic, the ratios are the flat charts' own, and anything not on record is left out (single test questions, and a third bar for the look-ahead rule). The flat charts stay in the page as the fallback.
 
 **Consequences.** Two WebGL contexts instead of one. No pinning means a piece plays as it passes, so a fast scroll can skip through it; pinning can be added later if it reads too quickly. The pieces are a few hundred pixels wide in the two-column layout, so each one is kept to a handful of shapes and at most three tags.
+
+## 0009: One scroll, one card
+
+- Date: 2026-12-04
+- Status: accepted
+- Changes: 0006 (a layer now lands on the whole card, not the band) and 0008 (set pieces play in view, they are not scrubbed)
+
+**Context.** After trying steps 3 and 4 I asked for four changes: no strip of paper beside a band, no layer flying in from the side just to fill a header, each layer filling the whole card the way the business card does, each scroll taking the page to the next card quickly, and a first open that does not feel like lag.
+
+**Decision.**
+- Every section is a full card. Its layer rises from below the screen, lands over the whole card, and its cover peels up into the band.
+- With a mouse wheel, one scroll goes to the next card in about half a second. A card taller than the screen scrolls normally inside, and jumps from its end. On touch the browser's own proximity snap does the job.
+- The open takes 1.5s, down from 2.2s, and moves from its first frame.
+- The deck no longer waits at the side. It sinks below the screen.
+- Set pieces play on their own once in view, because a jump can land a card with a piece already past the start of a scroll-driven scrub.
+
+**Consequences.** The page is now "press play" throughout, which is the scrolljacking I advised against using everywhere in the first discussion. The cost is that the wheel no longer moves the page freely between cards, and a trackpad's inertia has to be filtered. The keyboard, the scrollbar and links still move freely, and the 3D follows wherever the page is. Going back up has no reverse peel.

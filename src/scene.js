@@ -137,11 +137,11 @@ export function createScene({ canvas, card, keys, grain }) {
     printMat.needsUpdate = true;
   }
 
-  // Where the small deck waits while the page scrolls: a centre and a width, in screen pixels.
+  // Where the deck goes once the page scrolls: a centre and a width, in screen pixels. Cards fly in from there.
   function setMarker({ cx, cy, w }) {
     world(cx, cy, mark);
     markScale = w / footW;
-    markGap = 13 / (markScale * Math.abs(Math.sin(TILT)));
+    markGap = 22 / (markScale * Math.abs(Math.sin(TILT)));
   }
 
   const deckQ = new THREE.Quaternion(), flatQ = new THREE.Quaternion(), euler = new THREE.Euler();
@@ -157,7 +157,8 @@ export function createScene({ canvas, card, keys, grain }) {
   //   intro    0 to 1, the card arriving on load
   //   time     seconds, for the small float; 0 for a still
   function render({ p = 0, hero = 0, flights = [], tiltX = 0, tiltY = 0, intro = 1, time = 0 }) {
-    const turn = easeInOut(span(p, 0.08, 0.6));
+    const x = span(p, 0, 0.5);
+    const turn = 0.5 - Math.cos(Math.PI * x) / 2;    // it starts to move with the first frame: no dead time
     const shrink = easeInOut(hero);
     const rest = span(p, 0.9, 1) * (1 - shrink);     // how settled the open deck is, for the idle float
     const sway = time ? Math.sin(time * 0.5) * 0.05 * rest : 0;
@@ -167,6 +168,7 @@ export function createScene({ canvas, card, keys, grain }) {
     deckQ.setFromEuler(euler);
     deckPos.lerpVectors(home, away, turn).lerp(mark, shrink);
     deckPos.y += (1 - intro) * 16;
+    deckPos.z += Math.sin(Math.PI * span(p, 0, 0.3)) * 40;    // and it lifts toward the viewer as it starts
     const scale = lerp(1 + (endScale - 1) * turn, markScale, shrink);
     const spread = lerp(gap, markGap, shrink);
     normal.set(0, 0, 1).applyQuaternion(deckQ);
@@ -175,7 +177,7 @@ export function createScene({ canvas, card, keys, grain }) {
     // Opening, each one leaves along the deck's normal, one after the other, and overshoots a little.
     let under = 0;
     bodies.forEach((b, i) => {
-      const a = 0.22 + i * 0.04;
+      const a = 0.14 + i * 0.04;
       const out = easeOutBack(span(p, a, a + 0.36));
       const bob = time ? Math.sin(time * 1.1 + i * 0.9) * 5 * rest : 0;
       const z = -under - b.thick / 2 + (n / 2 - i) * spread * out + bob;

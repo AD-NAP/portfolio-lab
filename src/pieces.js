@@ -1,6 +1,6 @@
 // The set pieces: one small 3D scene per proof point, each in its own canvas inside its paper sheet, like a
-// window cut through the paper into the world. They scroll with the page, so they never trail it, and each one
-// is scrubbed by its own trip up the screen: q = 0 as it enters, q = 1 once it is well in view.
+// window cut through the paper into the world. They scroll with the page, so they never trail it. main.js plays
+// each one from q = 0 to q = 1 once it is in view on a landed card.
 //
 // One renderer draws them all. Each frame it renders the pieces in view and copies the picture into that
 // piece's own 2D canvas.

@@ -263,10 +263,12 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
   padding: 0 24px 22vh;
 }
 
-/* A sheet of paper per section. Its band is where that section's layer lands. */
+/* A card per section: a sheet of paper as tall as the screen under the bar, or taller if it has more to say. */
 .sheet {
   --on: #fff;
-  margin-top: 26vh;
+  position: relative;
+  min-height: calc(100vh - var(--bar-h, 84px) - 28px); min-height: calc(100svh - var(--bar-h, 84px) - 28px);
+  margin-top: 30vh;
   color: var(--ink);
   background: var(--grain) var(--paper);
   background-size: 256px; background-blend-mode: multiply;
@@ -276,15 +278,17 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
     2px 2px 0 var(--paper-edge),
     4px 6px 6px rgb(1 6 30 / .45),
     18px 28px 50px rgb(1 6 30 / .5);
-  scroll-margin-top: 84px;
+  scroll-margin-top: var(--bar-h, 84px);
 }
 .sheet:first-child { margin-top: 0; }
 
 .sheet__band {
+  position: relative; z-index: 2;      /* its title stays on top of the cover */
   padding: 16px clamp(18px, 4vw, 36px);
   border-radius: 3px 3px 0 0;
   background: var(--grain) var(--key);
   background-size: 256px; background-blend-mode: multiply;
+  box-shadow: 2px 0 0 var(--key);      /* the band runs over the sheet's cut edge, so no paper shows beside it */
   color: var(--on);
 }
 .sheet__title {
@@ -297,12 +301,27 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 .sheet__body > :last-child { margin-bottom: 0; }
 
 /* About is the card's own paper, so its band is bare. */
-.sheet--about .sheet__band { background: none; color: var(--ink); padding-bottom: 0; }
+.sheet--about .sheet__band { background: none; box-shadow: none; color: var(--ink); padding-bottom: 0; }
 
-/* While layers fly: a band is bare paper until its layer lands on it, and the swap is hidden under the layer. */
-.has-flights .sheet:not(.is-landed) .sheet__band { background-color: transparent; background-image: none; color: var(--ink); }
-/* About is the card itself, grown: the whole sheet waits for the paper to land. */
-.has-flights .sheet--about:not(.is-landed) { background: none; box-shadow: none; }
+/* The cover: the layer's own colour over the whole card, for the moment it lands. Then it peels up into the band. */
+.sheet__cover {
+  display: none;
+  position: absolute; inset: 0 -2px -2px 0; z-index: 1;
+  border-radius: 3px;
+  background: var(--grain) var(--key);
+  background-size: 256px; background-blend-mode: multiply;
+  pointer-events: none;
+}
+.has-flights .sheet__cover { display: block; }
+.has-flights .sheet.is-landed .sheet__cover { animation: peel .5s cubic-bezier(.6, 0, .2, 1) .08s both; }
+@keyframes peel {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 0 100% 0); }
+}
+
+/* While layers fly, a card is not there until its layer lands on it: the layer is the card arriving. */
+.has-flights .sheet:not(.is-landed) { background: none; box-shadow: none; }
+.has-flights .sheet:not(.is-landed) > * { visibility: hidden; }
 .has-flights .sheet--about > * { transition: opacity .3s; }
 .has-flights .sheet--about:not(.is-landed) > * { opacity: 0; transition: none; }
 
@@ -431,7 +450,12 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
   .bar__links { order: 3; width: 100%; gap: 18px; }
   .bar__close { padding: 8px 13px; font-size: .82rem; }
   .sheets { padding-left: 14px; padding-right: 14px; }
-  .sheet { scroll-margin-top: 104px; }
+}
+
+/* Touch scrolls on its own momentum, so the browser does the snapping there: gently, to the top of a card. */
+@media (pointer: coarse) {
+  html:not(.is-locked) { scroll-snap-type: y proximity; }
+  .stage, .sheet { scroll-snap-align: start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

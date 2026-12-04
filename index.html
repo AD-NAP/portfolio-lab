@@ -72,8 +72,8 @@
       </ol>
     </section>
 
-    <!-- Step 3: the sheets. Each layer of the deck lands on its section: the paper on About (data-land on the whole
-         sheet), each coloured layer on its section's band. The order here is the order of the deck. -->
+    <!-- Step 3: the sheets, one card per section. Each layer of the deck lands on its whole sheet (data-land), the paper
+         on About. A coloured layer's cover then peels up into the band. The order here is the order of the deck. -->
     <div class="sheets">
       <section id="about" class="sheet sheet--about" data-land aria-labelledby="about-title">
         <div class="sheet__band"><h2 id="about-title" class="sheet__title">About</h2></div>
@@ -100,8 +100,9 @@
         </div>
       </section>
 
-      <section id="experience" class="sheet" style="--key:#1e64fe" aria-labelledby="experience-title">
-        <div class="sheet__band" data-land><h2 id="experience-title" class="sheet__title">Experience</h2></div>
+      <section id="experience" class="sheet" data-land style="--key:#1e64fe" aria-labelledby="experience-title">
+        <span class="sheet__cover" aria-hidden="true"></span>
+        <div class="sheet__band"><h2 id="experience-title" class="sheet__title">Experience</h2></div>
         <div class="sheet__body">
           <article id="azbil-engineer" class="entry">
             <h3>Systems and Application Engineer, Software Development</h3>
@@ -162,8 +163,9 @@
         </div>
       </section>
 
-      <section id="projects" class="sheet" style="--key:#fb4200" aria-labelledby="projects-title">
-        <div class="sheet__band" data-land><h2 id="projects-title" class="sheet__title">Projects</h2></div>
+      <section id="projects" class="sheet" data-land style="--key:#fb4200" aria-labelledby="projects-title">
+        <span class="sheet__cover" aria-hidden="true"></span>
+        <div class="sheet__band"><h2 id="projects-title" class="sheet__title">Projects</h2></div>
         <div class="sheet__body cols">
           <article id="cumulus-coach" class="entry">
             <h3>cumulus-coach</h3>
@@ -312,8 +314,9 @@
         </div>
       </section>
 
-      <section id="notes" class="sheet" style="--key:#9052fd" aria-labelledby="notes-title">
-        <div class="sheet__band" data-land><h2 id="notes-title" class="sheet__title">Lessons learned</h2></div>
+      <section id="notes" class="sheet" data-land style="--key:#9052fd" aria-labelledby="notes-title">
+        <span class="sheet__cover" aria-hidden="true"></span>
+        <div class="sheet__band"><h2 id="notes-title" class="sheet__title">Lessons learned</h2></div>
         <div class="sheet__body">
           <p class="lede">What the projects taught me beyond the numbers, pulled from my dev log.</p>
           <div class="cols">
@@ -337,8 +340,9 @@
         </div>
       </section>
 
-      <section id="skills" class="sheet" style="--key:#0b9b96" aria-labelledby="skills-title">
-        <div class="sheet__band" data-land><h2 id="skills-title" class="sheet__title">Skills</h2></div>
+      <section id="skills" class="sheet" data-land style="--key:#0b9b96" aria-labelledby="skills-title">
+        <span class="sheet__cover" aria-hidden="true"></span>
+        <div class="sheet__band"><h2 id="skills-title" class="sheet__title">Skills</h2></div>
         <div class="sheet__body cols">
           <dl class="skills">
             <div><dt>Languages</dt><dd>Python, SQL, JavaScript, TypeScript; familiar with Java</dd></div>
@@ -363,8 +367,9 @@
         </div>
       </section>
 
-      <section id="contact" class="sheet" style="--key:#ff4a9a; --on:#1c0d4a" aria-labelledby="contact-title">
-        <div class="sheet__band" data-land><h2 id="contact-title" class="sheet__title">Contact</h2></div>
+      <section id="contact" class="sheet" data-land style="--key:#ff4a9a; --on:#1c0d4a" aria-labelledby="contact-title">
+        <span class="sheet__cover" aria-hidden="true"></span>
+        <div class="sheet__band"><h2 id="contact-title" class="sheet__title">Contact</h2></div>
         <div class="sheet__body">
           <p class="lede">Open to backend software development and AI engineering roles. The fastest way to reach me is email.</p>
           <p class="contact__email"><a href="mailto:shafik.adam98@gmail.com">shafik.adam98@gmail.com</a></p>
