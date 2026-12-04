@@ -103,6 +103,8 @@
       var r = el.getBoundingClientRect(), top = r.top + scrollY;
       // A card has landed just before its top reaches the bar, or as high as the page lets it get.
       var landAt = Math.max(barH + H * .1, top - maxScroll + H * .05);
+      var band = el.querySelector(".sheet__band");
+      if (band) el.style.setProperty("--band-h", band.offsetHeight + "px");     // where the card's cover stops peeling
       return { x: r.left, top: top, w: r.width, h: r.height, landAt: landAt, sheet: el };
     });
     stops = [0].concat(rects.map(function (r) { return Math.min(maxScroll, Math.round(r.top - barH)); }));

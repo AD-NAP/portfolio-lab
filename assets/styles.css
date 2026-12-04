@@ -313,10 +313,12 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
   pointer-events: none;
 }
 .has-flights .sheet__cover { display: block; }
+/* With flights the cover is the band too: it peels up and stops at the band's height, so there is no seam between them. */
+.has-flights .sheet:not(.sheet--about) .sheet__band { background: none; box-shadow: none; }
 .has-flights .sheet.is-landed .sheet__cover { animation: peel .5s cubic-bezier(.6, 0, .2, 1) .08s both; }
 @keyframes peel {
   from { clip-path: inset(0 0 0 0); }
-  to { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 calc(100% - var(--band-h, 72px)) 0); }
 }
 
 /* While layers fly, a card is not there until its layer lands on it: the layer is the card arriving. */
