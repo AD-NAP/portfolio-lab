@@ -75,3 +75,14 @@
 **Decision.** The paper card itself lands as the whole About sheet. Its print fades as it leaves the deck, and the About text fades in when it lands.
 
 **Consequences.** Once the page is scrolled, the small marker deck has no paper on top. "See my card again" brings it back.
+
+## 0008: Set pieces live in the page, each in its own canvas
+
+- Date: 2026-12-04
+- Status: accepted
+
+**Context.** Step 4 adds a small 3D scene per proof point, inside the sheets. The one fixed canvas trails native scroll (see 0006), and a scene that sits in running text would have to track the page every frame.
+
+**Decision.** Each set piece has its own 2D canvas inside its sheet. A second, shared WebGL renderer draws the pieces in view and copies each picture across in the same frame. A piece is scrubbed by its own position on the screen, with no pinning. The camera is orthographic, the ratios are the flat charts' own, and anything not on record is left out (single test questions, and a third bar for the look-ahead rule). The flat charts stay in the page as the fallback.
+
+**Consequences.** Two WebGL contexts instead of one. No pinning means a piece plays as it passes, so a fast scroll can skip through it; pinning can be added later if it reads too quickly. The pieces are a few hundred pixels wide in the two-column layout, so each one is kept to a handful of shapes and at most three tags.

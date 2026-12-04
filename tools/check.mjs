@@ -2,6 +2,7 @@
 //   - the open, frozen at p = 0, 0.5 and 1
 //   - the scroll: the deck shrinking, layers in flight, layers landed, the last section
 //   - the landing swap: a band just before and just after its layer lands must be the same colour
+//   - the set pieces: each at the start, middle and end of its scrub
 //   - the fallbacks: no WebGL, and reduced motion, must still scroll with every section readable
 // Fails on any console error. Screenshots cannot show scroll smoothness: try that by hand, on a phone too.
 import { chromium } from "playwright";
@@ -84,6 +85,18 @@ for (const size of sizes) {
     console.log(`${size.name}: band ${i} before [${before.map((v) => v.toFixed(1))}] after [${after.map((v) => v.toFixed(1))}]`);
     if (off > 3) problems.push(`${size.name}: band ${i} changes colour when its layer lands (off by ${off.toFixed(1)})`);
   }
+
+  // The set pieces: each one at the start, the middle and the end of its scrub.
+  const shows = await pg.evaluate(() => window.__lab.shows());
+  if (shows.length !== 3) problems.push(`${size.name}: expected 3 set pieces, found ${shows.length}`);
+  const maxY = await pg.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  for (const sh of shows) {
+    if (sh.top - H * 0.32 > maxY) problems.push(`${size.name}: the ${sh.name} piece cannot reach the end of its scrub`);
+    for (const q of [0.3, 0.65, 1]) {
+      await scrollTo(pg, sh.top - H * (0.92 - 0.6 * q));
+      await pg.locator(`.piece[data-piece="${sh.name}"] .piece__view`).screenshot({ path: `shots/${size.name}-piece-${sh.name}-${q}.png` });
+    }
+  }
   await pg.context().close();
 
   // Reduced motion: one wheel opens it at once, the page scrolls, and the last section is readable.
@@ -94,6 +107,9 @@ for (const size of sizes) {
   await calm.locator("#contact").scrollIntoViewIfNeeded();
   if (!(await calm.locator(".contact__email").isVisible())) problems.push(`${size.name}: reduced motion cannot reach Contact`);
   await calm.screenshot({ path: `shots/${size.name}-reduced-end.png` });
+  await calm.locator('.piece[data-piece="heat"]').scrollIntoViewIfNeeded();
+  await frames(calm);
+  await calm.locator('.piece[data-piece="heat"] .piece__view').screenshot({ path: `shots/${size.name}-reduced-piece.png` });
   await calm.context().close();
 }
 await browser.close();
@@ -110,6 +126,7 @@ for (const size of sizes) {
   await pg.locator("#experience").scrollIntoViewIfNeeded();
   await pg.waitForTimeout(600);
   if (!(await pg.locator("#experience-title").isVisible())) problems.push(`${size.name}: no WebGL: cannot reach Experience`);
+  if (!(await pg.locator(".piece__fallback .chart").first().isVisible())) problems.push(`${size.name}: no WebGL: the flat charts are missing`);
   await pg.screenshot({ path: `shots/${size.name}-no-webgl-section.png` });
   await pg.context().close();
 }

@@ -31,6 +31,11 @@
   var lastScrollAt = 0;      // so the tail of a flick to the top does not also close the card
   var tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   var rects = [];            // page positions of the landing spots
+  var pieces = null;         // the set pieces' renderer, once it is ready
+  var shows = Array.prototype.slice.call(document.querySelectorAll(".piece")).map(function (el) {
+    return { name: el.dataset.piece, view: el.querySelector(".piece__view"), canvas: el.querySelector("canvas"),
+      tags: Array.prototype.slice.call(el.querySelectorAll(".tag")), top: 0, w: 0, h: 0, widths: [] };
+  });
   var H = innerHeight;
 
   var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
@@ -90,6 +95,11 @@
       var landAt = Math.max(H * .4, top - maxScroll + H * .05);
       return { x: r.left, top: top, w: r.width, h: r.height, landAt: landAt, sheet: el.closest(".sheet") };
     });
+    shows.forEach(function (sh) {
+      var r = sh.view.getBoundingClientRect();
+      sh.top = r.top + scrollY; sh.w = sh.view.clientWidth; sh.h = r.height;
+      sh.widths = sh.tags.map(function (tag) { return tag.offsetWidth; });
+    });
     if (!scene) return;
     scene.resize();
     // The small deck waits in the left margin when there is one, else in the free corner of the bar.
@@ -124,6 +134,8 @@
       root.style.setProperty("--scene", String(1 - clamp(hero * 3)));   // no flights: the deck just leaves
     }
 
+    drawPieces(y, now);
+
     var still = frozen !== null || reduced;
     var out = scene.render({
       p: p, hero: hero, flights: flights,
@@ -140,6 +152,26 @@
       el.style.setProperty("--stem", String(easeOut(span(p, a, a + .04))));
       el.style.setProperty("--pill", String(easeOut(span(p, a + .035, a + .12))));
       el.style.transform = "translate(" + (at.x + 10) + "px," + at.y + "px)";
+    }
+  }
+
+  // ---------- the set pieces: each is scrubbed by its own trip up the screen ----------
+  function drawPieces(y, now) {
+    if (!pieces) return;
+    for (var i = 0; i < shows.length; i++) {
+      var sh = shows[i], top = sh.top - y;
+      if (top > H || top + sh.h < 0 || !sh.h) continue;                 // out of view: not drawn
+      // q is 0 as the piece's top enters at the bottom of the screen and 1 once it is a third of the way down.
+      var q = reduced ? 1 : clamp((H * .92 - top) / (H * .6));
+      var at = pieces.draw(i, q, reduced ? 0 : now / 1000);
+      for (var k = 0; k < sh.tags.length && k < at.length; k++) {
+        var tag = sh.tags[k], a = parseFloat(tag.dataset.at), w = sh.widths[k];
+        var left = Math.max(4, Math.min(sh.w - w - 4, at[k].x - w / 2));   // keep the pill inside the window
+        tag.style.setProperty("--stem", String(easeOut(span(q, a, a + .06))));
+        tag.style.setProperty("--pill", String(easeOut(span(q, a + .05, a + .16))));
+        tag.style.setProperty("--dx", (at[k].x - left - w / 2) + "px");     // and the stem on the thing it names
+        tag.style.transform = "translate(" + left + "px," + at[k].y + "px)" + (tag.classList.contains("tag--below") ? "" : " translateY(-100%)");
+      }
     }
   }
 
@@ -243,6 +275,11 @@
       keys: labels.map(function (l) { return l.style.getPropertyValue("--key").trim(); }),
       grain: grain
     });
+    // The set pieces get their own renderer. If WebGL will not give a second one, the flat charts stay.
+    try {
+      pieces = r[0].createPieces(shows.map(function (sh) { return { name: sh.name, canvas: sh.canvas }; }));
+      root.classList.add("has-pieces");
+    } catch (err) { console.warn("Set pieces unavailable:", err && err.message); }
     measure();
     var hashed = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
     if (frozen !== null) { t = target = frozen; setLocked(frozen < 1); }
@@ -252,6 +289,9 @@
     window.__lab = {
       ready: true,
       // For the check: each landing spot, and the scroll position at which its layer has just landed.
+// Each set piece's place on the page, and the screen height, so the check can scroll one to any q.
+      shows: function () { return shows.map(function (sh) { return { name: sh.name, top: sh.top, h: sh.h }; }); },
+      H: function () { return H; },
       spots: function () { return rects.map(function (r) { return { x: r.x, top: r.top, w: r.w, h: r.h, landY: r.top - r.landAt }; }); }
     };
   }).catch(function (err) {

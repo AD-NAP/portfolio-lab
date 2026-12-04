@@ -358,6 +358,48 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 }
 .chart figcaption { margin-top: 8px; color: var(--ink-soft); font-size: .88rem; line-height: 1.45; }
 
+/* ---------- step 4: the set pieces ---------- */
+
+/* A window cut through the paper into the world, with one small 3D scene in it. Without WebGL the flat chart shows instead. */
+.piece { margin: 6px 0 0; }
+.piece__view {
+  position: relative; display: none;
+  aspect-ratio: 3 / 2;
+  border: 4px solid var(--key); border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(120% 120% at 50% 45%, var(--ground-center), var(--ground-edge) 75%);
+}
+.piece__view canvas { display: block; width: 100%; height: 100%; }
+.has-pieces .piece__view { display: block; }
+.has-pieces .piece__fallback { display: none; }
+.piece__note { display: none; margin: 8px 0 0; color: var(--ink-soft); font-size: .88rem; line-height: 1.45; }
+.has-pieces .piece__note { display: block; }   /* the flat chart has its own caption */
+
+/* A tag: a pill on a short stem, standing on the thing it names. main.js places it and unfurls it. */
+.tag {
+  --h: 24px; --stem: 0; --pill: 0; --dx: 0px; --on: #fff;
+  position: absolute; left: 0; top: 0;
+  display: flex; flex-direction: column;
+  pointer-events: none;
+}
+.tag__pill {
+  height: var(--h); padding: 0 calc(var(--h) * .42);
+  border-radius: 99px;
+  background: var(--tag, var(--key)); color: var(--on);
+  font-size: calc(var(--h) * .54); font-weight: 800; line-height: var(--h); white-space: nowrap;
+  clip-path: inset(0 calc((1 - var(--pill)) * 50%) round 99px);
+}
+.tag__stem {
+  width: 4px; height: 16px; margin-left: calc(50% - 2px + var(--dx));
+  border-radius: 99px;
+  background: var(--tag, var(--key));
+  transform: scaleY(var(--stem)); transform-origin: bottom;
+}
+
+/* A tag that hangs under its thing, for when there is no room above. */
+.tag--below { flex-direction: column-reverse; }
+.tag--below .tag__stem { transform-origin: top; }
+
 .batches { margin: 12px 0 0; }
 .batches__bar { display: flex; gap: 3px; height: 12px; }
 .batches__bar span { flex: var(--n) 0 0; background: var(--key); }
@@ -382,6 +424,8 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 
 @media (max-width: 640px) {
   .label { --h: 30px; --len: 22px; }
+  .tag { --h: 21px; }
+  .piece__view { border-width: 3px; }
   .card__foot { flex-direction: column; align-items: flex-start; gap: 0; }
   .bar { padding-top: 10px; padding-bottom: 8px; }
   .bar__links { order: 3; width: 100%; gap: 18px; }

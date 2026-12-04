@@ -125,6 +125,13 @@
             <article id="azbil-intern" class="entry">
               <h3>Software Engineer Intern</h3>
               <p class="meta">Azbil ASPO, Singapore. <time datetime="2025-06">Jun 2025</time> to <time datetime="2025-12">Dec 2025</time></p>
+              <div class="piece" data-piece="time">
+                <div class="piece__view" role="img" aria-label="Preparation time, drawn to scale: a long bar for about 3 days by hand, and beside it a hairline for under 5 minutes with the tool.">
+                  <canvas></canvas>
+                  <span class="tag" data-at="0.3"><span class="tag__pill">By hand: about 3 days</span><span class="tag__stem"></span></span>
+                  <span class="tag" data-at="0.74" style="--tag:#f59a32; --on:#1c0d4a"><span class="tag__pill">With the tool: under 5 min</span><span class="tag__stem"></span></span>
+                </div>
+                <div class="piece__fallback">
               <figure class="chart" aria-label="Preparation time: about 3 days by hand compared with under 5 minutes with the tool, drawn to scale">
                 <div class="chart__row">
                   <span class="chart__head"><span>By hand</span><span>~3 days</span></span>
@@ -136,6 +143,9 @@
                 </div>
                 <figcaption>Drawn to scale. The second bar is 0.1% of the first, so it is only a line.</figcaption>
               </figure>
+                </div>
+                <p class="piece__note">Drawn to scale, with a day as 24 hours. The tool's slice is about 0.1% of the bar, so it is only a hairline.</p>
+              </div>
               <ul class="points" style="margin-top:14px">
                 <li><strong>Configuration tool.</strong> Built a Python tool that parses Brick Schema TTL building-metadata files and runs SPARQL queries to auto-generate customer product configuration files, reducing preparation time from approximately 3 days of manual engineering work to under 5 minutes.</li>
               </ul>
@@ -163,6 +173,14 @@
               <dd>AWS documentation is long, and an LLM can answer confidently when it is wrong. I wanted a study coach that answers only from the official docs, cites the page for every claim, and says so instead of guessing.</dd>
               <dt>Result</dt>
               <dd>
+                <div class="piece" data-piece="gate">
+                  <div class="piece__view" role="img" aria-label="Best-match distance on 18 test questions, from 0 on the left to 2.1 on the right: on-topic 0.53 to 1.04, near-topic 0.79 to 1.34, off-topic 1.74 to 2.06. A gate stands at the 1.1 cutoff. Everything past it is refused.">
+                    <canvas></canvas>
+                    <span class="tag" data-at="0.5"><span class="tag__pill">Cutoff 1.1</span><span class="tag__stem"></span></span>
+                    <span class="tag" data-at="0.64" style="--tag:#00e7b9; --on:#1c0d4a"><span class="tag__pill">Before it: goes to Claude</span><span class="tag__stem"></span></span>
+                    <span class="tag tag--below" data-at="0.8" style="--tag:#e2401f"><span class="tag__pill">Past it: refused, no API call</span><span class="tag__stem"></span></span>
+                  </div>
+                  <div class="piece__fallback">
                 <figure class="chart chart--cut" style="--cut:52.38%" aria-label="Best-match distance on 18 test questions, drawn to scale from 0 to 2.1: on-topic 0.53 to 1.04, near-topic 0.79 to 1.34, off-topic 1.74 to 2.06. The cutoff is 1.1.">
                   <div class="chart__row">
                     <span class="chart__head"><span>On-topic questions</span><span>0.53 to 1.04</span></span>
@@ -178,6 +196,9 @@
                   </div>
                   <figcaption>Best-match distance on 18 test questions, from 0 to 2.1; smaller is closer. The line is the 1.1 cutoff. Above it, a question is refused without an API call. Below it, Claude answers from the excerpts, and the system prompt refuses what they do not support.</figcaption>
                 </figure>
+                  </div>
+                  <p class="piece__note">Best-match distance on 18 test questions, from 0 on the left to 2.1 on the right; smaller is closer. Green is on-topic (0.53 to 1.04), amber is near-topic (0.79 to 1.34) and blue is off-topic (1.74 to 2.06). Past the 1.1 cutoff, a question is refused without an API call. Before it, Claude answers from the excerpts, and the system prompt refuses what they do not support.</p>
+                </div>
                 <p>Minimum demo done in Oct 2026. 18 tests run in CI on every push.</p>
               </dd>
               <dt>Key decisions</dt>
@@ -230,6 +251,26 @@
                   <figcaption>Phase 1 forecast: mean absolute error on the 2017 test year. Lower is better: 24.5% better than the baseline.</figcaption>
                 </figure>
                 <p>Phase 2: model predictive control cut heating cost 14% to 20% against a fixed thermostat on two unseen periods, and 3% to 8% below the look-ahead heuristic, with similar comfort.</p>
+                <div class="piece" data-piece="heat">
+                  <div class="piece__view" role="img" aria-label="A heat pump home, and heating cost on two unseen two-week periods, drawn to scale: the fixed thermostat as the full bar, predictive control 14% to 20% lower.">
+                    <canvas></canvas>
+                    <span class="tag" data-at="0.5" style="--tag:#9052fd"><span class="tag__pill">Fixed thermostat</span><span class="tag__stem"></span></span>
+                    <span class="tag tag--below" data-at="0.82"><span class="tag__pill">Predictive control: 14 to 20% less</span><span class="tag__stem"></span></span>
+                  </div>
+                  <div class="piece__fallback">
+                <figure class="chart" aria-label="Heating cost on two unseen two-week periods, drawn to scale: the fixed thermostat as 100%, predictive control at 80% to 86% of it">
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Fixed thermostat</span><span>100%</span></span>
+                    <span class="chart__track"><span class="chart__fill chart__fill--base" style="--to:100%"></span></span>
+                  </div>
+                  <div class="chart__row">
+                    <span class="chart__head"><span>Predictive control</span><span>80% to 86%</span></span>
+                    <span class="chart__track"><span class="chart__fill" style="--to:80%"></span><span class="chart__fill chart__fill--plain" style="--from:80%; --to:86%"></span></span>
+                  </div>
+                </figure>
+                  </div>
+                  <p class="piece__note">Phase 2 heating cost on two unseen two-week periods, with the fixed thermostat as 100%. The pale cap is the spread between the two periods.</p>
+                </div>
               </dd>
               <dt>Key decisions</dt>
               <dd>

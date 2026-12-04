@@ -10,10 +10,12 @@ Find out whether a paper card in a flat-vector 3D world is the right look for th
 
 | File | Job |
 |---|---|
-| `index.html` | The card, the bar, the five labels and the six sections, all as real text and links. |
+| `index.html` | The card, the bar, the five labels, the six sections and the three set pieces' windows, all with real text and links. |
 | `assets/styles.css` | The ground, the paper, the pills, the sheets. Colours are tokens in `:root`. |
 | `assets/main.js` | Drives the page: input, the clock, scroll, layout, and `draw()` for the DOM. Makes the grain tile and the stars. |
-| `src/scene.js` | The 3D scene (three.js). Source for `assets/scene.js`. |
+| `src/scene.js` | The deck: the card and its layers (three.js). The entry point of the bundle. |
+| `src/pieces.js` | The set pieces: one small 3D scene per proof point. |
+| `src/look.js` | The look both share: easing, colour mixing, the shade table, flat materials, the glow. |
 | `assets/scene.js` | Built by `npm run build` and committed, so GitHub Pages needs no build. Never edited by hand. |
 | `tools/serve.mjs`, `tools/check.mjs` | Local server and the screenshot check. |
 
@@ -51,6 +53,24 @@ Each body in the deck has a landing spot marked `data-land`, in deck order: the 
 - **Readable either way.** A band is bare paper with its title in ink until its layer lands, so a section is never hidden waiting for its layer. Only About waits (it is the card's own paper), and it lands first.
 - **The marker.** The shrunken deck waits in the left margin when the margin is at least 170px wide, else in the free corner of the bar.
 
+## The set pieces
+
+Three proof points each get a small 3D scene (`.piece`), shown through a window cut in the paper sheet ([ADR 0008](ADR.md)).
+
+| Piece | Where | What it shows |
+|---|---|---|
+| `time` | Experience, the internship | About 3 days by hand as a long strip, and under 5 minutes with the tool as a hairline beside it. |
+| `gate` | Projects, cumulus-coach | The three measured distance ranges as bars, and a gate at the 1.1 cutoff. What lies past it turns red and drops flat. |
+| `heat` | Projects, edge-energy-optimizer | A heat pump home, and heating cost on two unseen periods: the fixed thermostat against predictive control. |
+
+- **Its own canvas, in the page.** Each piece has a 2D canvas inside its sheet, so it scrolls natively and never trails the page. One extra WebGL renderer draws every piece in view each frame and copies the picture into that piece's canvas.
+- **Scrubbed by its own trip up the screen.** `q` is 0 as the piece's top enters at the bottom of the screen and 1 once it is a third of the way down. There is no pinning: the page never stops.
+- **To scale.** The camera is orthographic, so equal lengths stay equal. The ratios are the ones the flat charts use. The tool's slice is 0.12% of the bar (a day as 24 hours), which is thinner than a pixel, so it is drawn at least two pixels wide and the note says so.
+- **Only what is on record.** The study coach piece draws the three ranges, not single questions, because only the ranges are written down. The heating piece has two bars, not three: the look-ahead rule's 10% to 16% was measured on other scenarios than the predictive controller's 14% to 20%, so they cannot share one axis.
+- **Tags** are DOM pills on short stems, placed from the scene's projected anchor points, kept inside the window, and unfurled at the `data-at` value of `q`.
+- **Every number stays as page text** in the note under the piece and in the paragraph beside it. The window has `role="img"` with a full description.
+- **Fallbacks.** Without WebGL, or if the second renderer cannot start, the flat chart shows instead (`.piece__fallback`). With reduced motion each piece is a still of its final state.
+
 ## The look
 
 Ported values, not code, from the video studio's flat-vector 3D look: the ground gradient, star colours, key colours, the shade table, and the pill and stem proportions. Slabs are unlit boxes with three flat tones (top, lit side, shade side) and no outline. Glows are drawn in their own pass before the slabs, so they light the ground and never tint a flat top. A glow fades early in flight, because it belongs to the dark ground and not to the paper it flies over.
@@ -65,7 +85,7 @@ One grain tile (256px, near white) is made in `main.js` and used twice: as a CSS
 
 ## Not yet tested
 
-Screenshots cannot show scroll smoothness. How the flights feel on a real phone is untested.
+Screenshots cannot show scroll smoothness. How the flights and the set pieces feel on a real phone is untested.
 
 ## Hosting
 
